@@ -19,11 +19,11 @@
  */
 
 /* ROM loader */
-#include <errno.h>
-#include <limits.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include <cerrno>
+#include <climits>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -42,14 +42,14 @@
 
 #define ROM_WEB_SITE_STRING "For information on how to acquire ROM images please visit\n" ROM_WEB_SITE
 
-typedef struct
+struct rom_patch_t
 {
     uint32_t addr_data;    ///< Address to try matching data
     uint32_t data[4];      ///< Data that must match
     uint32_t addr_replace; ///< Address of replacement data
     uint32_t replace;      ///< Replacement data
     const char *comment;   ///< Comment that will be added to logfile
-} rom_patch_t;
+};
 
 static const rom_patch_t rom_patch[] = {
     // Patching for 8MB VRAM
@@ -105,8 +105,8 @@ static int cmpstringp(const void *p1, const void *p2)
        pointers to char", so assign to variables of this type.
        Then we dereference as we pass them to strcmp(). */
 
-    const char *const *pstr1 = p1;
-    const char *const *pstr2 = p2;
+    const char *const *pstr1 = (const char *const *) p1;
+    const char *const *pstr2 = (const char *const *) p2;
 
     return strcmp(*pstr1, *pstr2);
 }

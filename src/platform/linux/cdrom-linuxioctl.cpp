@@ -26,7 +26,16 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-static ATAPI ioctl_atapi;
+static void ioctl_exit(void);
+static uint8_t ioctl_getcurrentsubchannel(uint8_t *b, int msf);
+static void ioctl_null(void);
+static void ioctl_playaudio(uint32_t pos, uint32_t len);
+static int ioctl_ready(void);
+static void ioctl_readsector(uint8_t *b, int sector);
+static int ioctl_readtoc(unsigned char *b, unsigned char starttrack, int msf); 
+static void ioctl_seek(uint32_t pos);
+
+static ATAPI ioctl_atapi = { ioctl_ready, ioctl_readtoc, ioctl_getcurrentsubchannel, ioctl_readsector, ioctl_playaudio, ioctl_seek, ioctl_null, ioctl_null, ioctl_null, ioctl_null, ioctl_null, ioctl_exit };
 
 static int ioctl_discchanged = 0;
 static int ioctl_empty = 0;
@@ -144,7 +153,9 @@ static void ioctl_seek(uint32_t pos)
     UNIMPLEMENTED("Linux CDROM", "ioctl_seek");
 }
 
-static void ioctl_null(void) {}
+static void ioctl_null(void)
+{
+}
 
 int ioctl_open(void)
 {
@@ -154,14 +165,16 @@ int ioctl_open(void)
     return 0;
 }
 
-void ioctl_close(void) {}
+void ioctl_close(void)
+{
+}
 
-static void ioctl_exit(void) {}
+static void ioctl_exit(void)
+{
+}
 
 void ioctl_init(void)
 {
     ioctl_empty = 1;
     atapi = &ioctl_atapi;
 }
-
-static ATAPI ioctl_atapi = { ioctl_ready, ioctl_readtoc, ioctl_getcurrentsubchannel, ioctl_readsector, ioctl_playaudio, ioctl_seek, ioctl_null, ioctl_null, ioctl_null, ioctl_null, ioctl_null, ioctl_exit };

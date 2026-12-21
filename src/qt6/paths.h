@@ -21,13 +21,6 @@
 #ifndef PATHS_H
 #define PATHS_H
 
-#include <stdbool.h>
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
 extern void path_append(char *buffer, const char *path);
 extern void path_append_data(char *buffer, const char *path);
 
@@ -40,9 +33,5 @@ extern void path_join(char *buffer, const char *left, const char *right);
 extern void path_join_data(char *buffer, const char *left, const char *right);
 
 extern char *path_make_absolute(const char *path);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

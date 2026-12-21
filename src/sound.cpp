@@ -19,8 +19,8 @@
  */
 
 /* Sound emulation */
-#include <assert.h>
-#include <stdint.h>
+#include <cassert>
+#include <cstdint>
 
 #include "iomd.h"
 #include "mem.h"

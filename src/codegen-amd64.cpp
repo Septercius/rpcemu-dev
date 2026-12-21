@@ -23,16 +23,16 @@
   r13 is vraddrl
   r12 contains R15*/
 
-#include <assert.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 
-#include "rpcemu.h"
 #include "arm.h"
 #include "arm-common.h"
 #include "codegen-amd64.h"
 #include "mem.h"
+#include "rpcemu.h"
 
 int lastflagchange;
 
@@ -781,7 +781,7 @@ static void genldr(void)
     jump_nextbit = gen_x86_jump_forward(CC_ALWAYS);
     // .notinbuffer
     gen_x86_jump_here(jump_notinbuffer);
-    gen_x86_call(readmemfl);
+    gen_x86_call((const void *) readmemfl);
     if (arm.abort_base_restored)
     {
         gen_test_armirq();
@@ -830,7 +830,7 @@ static void genldrb(void)
     jump_nextbit = gen_x86_jump_forward(CC_ALWAYS);
     // .notinbuffer
     gen_x86_jump_here(jump_notinbuffer);
-    gen_x86_call(readmemfb);
+    gen_x86_call((const void *) readmemfb);
     if (arm.abort_base_restored)
     {
         gen_test_armirq();
@@ -872,7 +872,7 @@ static void genstr(void)
     jump_nextbit = gen_x86_jump_forward(CC_ALWAYS);
     // .notinbuffer
     gen_x86_jump_here(jump_notinbuffer);
-    gen_x86_call(writememfl);
+    gen_x86_call((const void *) writememfl);
     if (arm.abort_base_restored)
     {
         gen_test_armirq();
@@ -912,7 +912,7 @@ static void genstrb(void)
     jump_nextbit = gen_x86_jump_forward(CC_ALWAYS);
     // .notinbuffer
     gen_x86_jump_here(jump_notinbuffer);
-    gen_x86_call(writememfb);
+    gen_x86_call((const void *) writememfb);
     if (arm.abort_base_restored)
     {
         gen_test_armirq();
@@ -1004,7 +1004,7 @@ static void gen_call_ldm_stm_helper(uint32_t opcode, const void *helper_fn)
     addbyte(0x89);
     addbyte(0x67);
     addbyte(15 << 2); // MOV %r12d,R15
-    gen_x86_call(helper_fn);
+    gen_x86_call((const void *) helper_fn);
     addbyte(0x45);
     addbyte(0x8b);
     addbyte(0x67);
@@ -1117,7 +1117,7 @@ static void gen_arm_store_multiple(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_store_multiple);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_store_multiple);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);
@@ -1219,7 +1219,7 @@ static void gen_arm_load_multiple(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_load_multiple);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_load_multiple);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);
@@ -2140,7 +2140,7 @@ void generatecall(OpFn addr, uint32_t opcode, uint32_t *pcpsr)
     addbyte(0x89);
     addbyte(0x67);
     addbyte(15 << 2); // MOV %r12d,R15
-    gen_x86_call(addr);
+    gen_x86_call((const void *) addr);
     addbyte(0x45);
     addbyte(0x8b);
     addbyte(0x67);

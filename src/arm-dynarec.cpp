@@ -25,19 +25,20 @@ int blockend;
   work, and GCC stuff tends to crash.*/
 // #define FPA
 
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <unistd.h>
 
 #if defined(RPCEMU_PLATFORM_LINUX) || defined(RPCEMU_PLATFORM_MACOS)
 #include <sys/mman.h>
-#include <unistd.h>
 #elif defined(RPCEMU_PLATFORM_WIN32)
 #include <Windows.h>
 #endif
 
 #include "arm.h"
+#include "arm-common.h"
 #include "cp15.h"
 #include "mem.h"
 #include "rpcemu.h"
@@ -69,8 +70,6 @@ static int unpredictable_count = 1000; ///< Limit logging of unpredictable instr
 #define VFSET ((arm.reg[cpsr] & VFLAG) ? 1u : 0)
 
 #define refillpipeline() blockend = 1;
-
-#include "arm-common.h"
 
 uint32_t pccache;
 static const uint32_t *pccache2;
@@ -389,7 +388,7 @@ void arm_reset()
     arm.reg[16] = SUPERVISOR | 0xd0;
     arm.mode = SUPERVISOR;
     pccache = 0xFFFFFFFF;
-    if (machine.arm_architecture == ARMArchitecture_V4)
+    if (machine.arm_architecture == ARMArchitecture::V4)
     {
         arm.r15_diff = 0;
         arm.abort_base_restored = 1;
@@ -409,7 +408,7 @@ void arm_dump(void)
 {
     char s[1024];
 
-    sprintf(s,
+    snprintf(s, 1024, 
         "r0 = %08x    r4 = %08x    r8  = %08x    r12 = %08x\n"
         "r1 = %08x    r5 = %08x    r9  = %08x    r13 = %08x\n"
         "r2 = %08x    r6 = %08x    r10 = %08x    r14 = %08x\n"
@@ -1262,7 +1261,7 @@ int arm_exec(void)
                 const uint32_t templ = codeblocknum[hash];
                 void (*gen_func)(void);
 
-                gen_func = (void *) (&rcodeblock[templ][BLOCKSTART]);
+                gen_func = (void (*)()) (&rcodeblock[templ][BLOCKSTART]);
                 // gen_func=(void *)(&codeblock[blocks[templ]>>24][blocks[templ]&0xFFF][4]);
                 gen_func();
                 if (arm.event & 0x40)

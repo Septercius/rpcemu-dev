@@ -33,9 +33,9 @@
 
   Keyboard acks (0xFA) after every byte
   */
-#include <assert.h>
-#include <stdint.h>
-#include <string.h>
+#include <cassert>
+#include <cstdint>
+#include <cstring>
 
 #include "arm.h"
 #include "i8042.h"
@@ -85,13 +85,13 @@
 int kcallback = 0;
 int mcallback = 0;
 
-typedef struct
+struct PS2Queue
 {
     uint8_t data[PS2_QUEUE_SIZE];
     int rptr, wptr, count;
-} PS2Queue;
+} ;
 
-static struct
+struct kbd
 {
     int enable;
     int reset;
@@ -102,17 +102,19 @@ static struct
     PS2Queue queue;
 
     int keys2[128];
-} kbd;
+};
 
-static struct
+struct mouse
 {
     int x;       /**< host mouse x (absolute, including doublesize), updated via QT frontend */
     int y;       /**< host mouse y (absolute, including doublesize), updated via QT frontend */
     int buttons; /**< Mouse button bitfield, updated via QT frontend */
     int dx;      /**< delta of relative mouse movement since previous mouse update message */
     int dy;      /**< delta of relative mouse movement since previous mouse update message */
-} mouse;
+};
 
+static kbd kbd;
+static mouse mouse;
 static int msenable, msreset;
 static uint8_t msstat;  /**< PS/2 control register for the mouse */
 static uint8_t msdata;  /**< PS/2 data register for the mouse */
@@ -145,7 +147,7 @@ static struct
 
 static inline void keyboard_irq_rx_raise(void)
 {
-    if (machine.mouse_controller == MouseController_I8042)
+    if (machine.mouse_controller == MouseController::I8042)
     {
         i8042_keyboard_irq_raise();
     }
@@ -158,7 +160,7 @@ static inline void keyboard_irq_rx_raise(void)
 
 static inline void keyboard_irq_rx_lower(void)
 {
-    if (machine.mouse_controller == MouseController_I8042)
+    if (machine.mouse_controller == MouseController::I8042)
     {
         i8042_keyboard_irq_lower();
     }
@@ -189,7 +191,7 @@ static inline void mouse_irq_tx_lower(void)
 
 static inline void mouse_irq_rx_raise(void)
 {
-    if (machine.mouse_controller == MouseController_I8042)
+    if (machine.mouse_controller == MouseController::I8042)
     {
         i8042_mouse_irq_raise();
     }
@@ -202,7 +204,7 @@ static inline void mouse_irq_rx_raise(void)
 
 static inline void mouse_irq_rx_lower(void)
 {
-    if (machine.mouse_controller == MouseController_I8042)
+    if (machine.mouse_controller == MouseController::I8042)
     {
         i8042_mouse_irq_lower();
     }
@@ -738,7 +740,7 @@ static void mouse_process(void)
     iomd.mousey -= y; /* RPC Y axis go in opposite directions */
 
     /* Return if not PS/2 mouse */
-    if (machine.mouse_type != MouseType_PS2)
+    if (machine.mouse_type != MouseType::PS2)
     {
         return;
     }

@@ -20,7 +20,7 @@
 #ifndef PLT_SOUND_H
 #define PLT_SOUND_H
 
-#include <stdint.h>
+#include <cstdint>
 
 #include <QAudioFormat>
 #include <QAudioOutput>

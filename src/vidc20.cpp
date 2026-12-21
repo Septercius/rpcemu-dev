@@ -28,10 +28,10 @@
    ARM 7500FE Datasheet - ARM DDI 0077B
    Cirrus Logic CL-PS7500FE Advance Data Book
 */
-#include <assert.h>
-#include <stdint.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cassert>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
 
 #include "rpcemu.h"
 #include "cp15.h"
@@ -193,7 +193,7 @@ static void resizedisplay(int x, int y)
     current_sizex = x;
     current_sizey = y;
 
-    thr.bitmap = realloc(thr.bitmap, x * y * sizeof(uint32_t));
+    thr.bitmap = (uint32_t*) realloc(thr.bitmap, x * y * sizeof(uint32_t));
 
     resetbuffer();
 }

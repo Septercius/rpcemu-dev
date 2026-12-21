@@ -23,19 +23,14 @@
 #ifndef RPCEMU_H
 #define RPCEMU_H
 
-#include <limits.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <climits>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "iomd.h"
 #include "superio.h"
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
 
 /* Version number of RPCEmu */
 #define VERSION "0.9.5"
@@ -84,7 +79,7 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
 #ifdef FEATURE_MULTI_HOSTFS
 
 /** A drive configuration for HostFS. */
-typedef struct
+struct HostFSDrive
 {
     int id;
     int bootOption;
@@ -92,11 +87,11 @@ typedef struct
     char *driveName;
     char *hostPath;
     char *resolvedHostPath;
-} HostFSDrive;
+} ;
 #endif /* FEATURE_MULTI_HOSTFS */
 
 /** The user's configuration of the emulator */
-typedef struct
+struct Config
 {
     unsigned mem_size;  /**< Amount of RAM in megabytes */
     unsigned vram_size; /**< Amount of VRAM in megabytes */
@@ -130,24 +125,24 @@ typedef struct
 
     HostFSDrive hostfs_drive[HOSTFS_DRIVE_MAX];
 #endif /* FEATURE_MULTI_HOSTFS */
-} Config;
+};
 
 extern Config config;
 
-typedef enum
+enum PortForwardType
 {
     PORT_FORWARD_NONE = 0, ///< No valid rule stored
     PORT_FORWARD_TCP = 1,  ///< A TCP rule
     PORT_FORWARD_UDP = 2,  ///< A UDP rule
                            // All other values reserved
-} PortForwardType;
+};
 
-typedef struct
+struct PortForwardRule
 {
     PortForwardType type; ///< Which type of rule to use, or NONE for no rule
     uint16_t emu_port;    ///< Port to connect to on the emulated machine
     uint16_t host_port;   ///< Port to connect to on the host machine
-} PortForwardRule;
+};
 
 #define MAX_PORT_FORWARDS 32
 
@@ -203,7 +198,7 @@ extern char discname[2][260];
 
 /* Performance measuring variables */
 extern int updatemips;
-typedef struct
+struct Perf
 {
     float mips;
     float mhz;
@@ -211,7 +206,7 @@ typedef struct
     float flush_sec;
     uint32_t mips_count;
     float mips_total;
-} Perf;
+};
 extern Perf perf;
 
 /* UNIMPLEMENTED requires variable argument macros
@@ -252,7 +247,4 @@ extern void fpaopcode(uint32_t opcode);
 extern void config_load(Config *config);
 extern void config_save(Config *config);
 
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 #endif

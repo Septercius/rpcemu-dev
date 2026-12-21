@@ -601,7 +601,7 @@ void MainWindow::menu_networking()
     network_dialog->exec(); // Modal
 
     // Update the NAT Port Forwarding Rules menu item based on choice
-    if (config_copy.network_type == NetworkType_NAT)
+    if (config_copy.network_type == NetworkType::NAT)
     {
         nat_list_action->setEnabled(true);
     }
@@ -977,7 +977,7 @@ void MainWindow::create_actions()
     // Loop through each Windows drive letter and test to see if it's a CDROM
     for (char c = 'A'; c <= 'Z'; c++)
     {
-        sprintf(s, "%c:\\", c);
+        sprintf(s, 32, "%c:\\", c);
         if (GetDriveTypeA(s) == DRIVE_CDROM)
         {
             QAction *new_action = new QAction(s, this);
@@ -1095,7 +1095,7 @@ void MainWindow::create_menus()
 #ifdef FEATURE_NETWORKING
     settings_menu->addAction(networking_action);
     settings_menu->addAction(nat_list_action);
-    if (this->config_copy.network_type != NetworkType_NAT)
+    if (this->config_copy.network_type != NetworkType::NAT)
     {
         nat_list_action->setEnabled(false);
     }

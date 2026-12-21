@@ -26,10 +26,10 @@
     Serial
     Parallel
  */
-#include <assert.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 
 #include "arm.h"
 #include "fdc.h"
@@ -164,7 +164,7 @@ static void superio_config_reg_write(uint8_t configreg, uint8_t val)
             break;
     }
 
-    if (machine.super_type == SuperIOType_FDC37C672)
+    if (machine.super_type == SuperIOType::FDC37C672)
     {
         switch (configreg)
         {
@@ -177,11 +177,11 @@ static void superio_config_reg_write(uint8_t configreg, uint8_t val)
         }
     }
 
-    if (machine.super_type == SuperIOType_FDC37C665GT)
+    if (machine.super_type == SuperIOType::FDC37C665GT)
     {
         configregs665[configreg] = val;
     }
-    else if (machine.super_type == SuperIOType_FDC37C672)
+    else if (machine.super_type == SuperIOType::FDC37C672)
     {
         configregs672[configreg] = val;
     }
@@ -240,7 +240,7 @@ void superio_write(uint32_t addr, uint32_t val)
         if ((addr == 0x3f0) && (val == 0x55))
         {
             /* Attempting to enter configuration mode */
-            if (machine.super_type == SuperIOType_FDC37C665GT)
+            if (machine.super_type == SuperIOType::FDC37C665GT)
             {
                 if (configmode == SUPERIO_MODE_NORMAL)
                 {
@@ -251,7 +251,7 @@ void superio_write(uint32_t addr, uint32_t val)
                     configmode = SUPERIO_MODE_CONFIGURATION;
                 }
             }
-            else if (machine.super_type == SuperIOType_FDC37C672)
+            else if (machine.super_type == SuperIOType::FDC37C672)
             {
                 configmode = SUPERIO_MODE_CONFIGURATION;
             }
@@ -275,11 +275,11 @@ void superio_write(uint32_t addr, uint32_t val)
             else
             {
                 /* Select a configuration register */
-                if (machine.super_type == SuperIOType_FDC37C665GT)
+                if (machine.super_type == SuperIOType::FDC37C665GT)
                 {
                     configreg = val & 0xf;
                 }
-                else if (machine.super_type == SuperIOType_FDC37C672)
+                else if (machine.super_type == SuperIOType::FDC37C672)
                 {
                     configreg = val & 0xff;
                 }
@@ -293,7 +293,7 @@ void superio_write(uint32_t addr, uint32_t val)
         return;
     }
 
-    if (machine.super_type == SuperIOType_FDC37C672)
+    if (machine.super_type == SuperIOType::FDC37C672)
     {
         /* Embedded Intel 8042 PS/2 keyboard controller */
         if (addr == 0x60)
@@ -323,7 +323,7 @@ void superio_write(uint32_t addr, uint32_t val)
     if ((addr >= 0x1f0 && addr <= 0x1f7) || addr == 0x3f6)
     {
         /* IDE */
-        if (machine.super_type == SuperIOType_FDC37C665GT)
+        if (machine.super_type == SuperIOType::FDC37C665GT)
         {
             writeide(addr, val);
         }
@@ -394,7 +394,7 @@ uint8_t superio_read(uint32_t addr)
     if (configmode == SUPERIO_MODE_CONFIGURATION && addr == 0x3f1)
     {
         /* Read from configuration register */
-        if (machine.super_type == SuperIOType_FDC37C672)
+        if (machine.super_type == SuperIOType::FDC37C672)
         {
             /* Config registers contain a copy of the GP Data Registers */
             switch (configreg)
@@ -410,17 +410,17 @@ uint8_t superio_read(uint32_t addr)
             }
         }
 
-        if (machine.super_type == SuperIOType_FDC37C665GT)
+        if (machine.super_type == SuperIOType::FDC37C665GT)
         {
             return configregs665[configreg];
         }
-        else if (machine.super_type == SuperIOType_FDC37C672)
+        else if (machine.super_type == SuperIOType::FDC37C672)
         {
             return configregs672[configreg];
         }
     }
 
-    if (machine.super_type == SuperIOType_FDC37C672)
+    if (machine.super_type == SuperIOType::FDC37C672)
     {
         /* Embedded Intel 8042 PS/2 keyboard controller */
         if (addr == 0x60)
@@ -446,7 +446,7 @@ uint8_t superio_read(uint32_t addr)
     if ((addr >= 0x1f0 && addr <= 0x1f7) || addr == 0x3f6)
     {
         /* IDE */
-        if (machine.super_type == SuperIOType_FDC37C665GT)
+        if (machine.super_type == SuperIOType::FDC37C665GT)
         {
             return readide(addr);
         }

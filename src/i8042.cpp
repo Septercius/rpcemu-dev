@@ -28,9 +28,9 @@
   - OSDev Wiki - http://wiki.osdev.org/%228042%22_PS/2_Controller
 
 */
-#include <assert.h>
-#include <stdint.h>
-#include <stdio.h>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
 
 #include "iomd.h"
 #include "rpcemu.h"

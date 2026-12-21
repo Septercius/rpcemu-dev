@@ -19,10 +19,10 @@
  */
 
 /* System coprocessor + MMU emulation*/
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "arm.h"
 #include "cp15.h"
@@ -140,16 +140,16 @@ void cp15_reset()
 {
     switch (machine.cpu_model)
     {
-        case CPUModel_ARM610:
+        case CPUModel::ARM610:
             cp15.ctrl = 0;
             break;
-        case CPUModel_ARM710:
-        case CPUModel_ARM7500:
-        case CPUModel_ARM7500FE:
+        case CPUModel::ARM710:
+        case CPUModel::ARM7500:
+        case CPUModel::ARM7500FE:
             cp15.ctrl = CP15_CTRL_ABORT_TIMING;
             break;
-        case CPUModel_SA110:
-        case CPUModel_ARM810:
+        case CPUModel::SA110:
+        case CPUModel::ARM810:
             cp15.ctrl = CP15_CTRL_ABORT_TIMING | CP15_CTRL_DATA32 | CP15_CTRL_PROG32;
             break;
     }
@@ -283,7 +283,7 @@ void cp15_write(uint32_t opcode, uint32_t val)
 
         case 5:
         case 6:
-            if (machine.arm_architecture == ARMArchitecture_V3)
+            if (machine.arm_architecture == ARMArchitecture::V3)
             {
                 /* ARMv3 Architecture */
                 switch (crn)
@@ -299,7 +299,7 @@ void cp15_write(uint32_t opcode, uint32_t val)
                 resetcodeblocks();
                 return;
             }
-            else if (machine.arm_architecture == ARMArchitecture_V4)
+            else if (machine.arm_architecture == ARMArchitecture::V4)
             {
                 /* ARMv4 Architecture */
                 switch (crn)
@@ -324,7 +324,7 @@ void cp15_write(uint32_t opcode, uint32_t val)
             return;
 
         case 8: /* TLB Operations (ARMv4) */
-            if (machine.arm_architecture == ARMArchitecture_V4)
+            if (machine.arm_architecture == ARMArchitecture::V4)
             {
                 if (opc2 == 0)
                 {
@@ -345,7 +345,7 @@ void cp15_write(uint32_t opcode, uint32_t val)
             break;
 
         case 15:
-            if (machine.cpu_model == CPUModel_SA110)
+            if (machine.cpu_model == CPUModel::SA110)
             {
                 /* Test, Clock and Idle control */
                 if (opc2 == 2 && crm == 1)
@@ -375,17 +375,17 @@ uint32_t cp15_read(uint32_t opcode)
         case 0: /* ID */
             switch (machine.cpu_model)
             {
-                case CPUModel_ARM7500:
+                case CPUModel::ARM7500:
                     return 0x41027100;
-                case CPUModel_ARM7500FE:
+                case CPUModel::ARM7500FE:
                     return 0x41077100;
-                case CPUModel_ARM610:
+                case CPUModel::ARM610:
                     return 0x41560610;
-                case CPUModel_ARM710:
+                case CPUModel::ARM710:
                     return 0x41007100;
-                case CPUModel_ARM810:
+                case CPUModel::ARM810:
                     return 0x41018100;
-                case CPUModel_SA110:
+                case CPUModel::SA110:
                     return 0x4401a102;
             }
             break;

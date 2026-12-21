@@ -27,20 +27,20 @@
 
 const int MAX_KEYBOARD_LAYOUTS = 20;
 
-typedef enum
+enum KeyboardLayoutType
 {
     keyboardLayoutUndefined = 0,
     keyboardLayoutBritish = 1,
     keyboardLayoutFrench = 2
-} KeyboardLayoutType;
+};
 
 static int keyboardType;
 
-typedef struct
+struct KeyMapInfo
 {
     uint32_t virtual_key[MAX_KEYBOARD_LAYOUTS]; // Cocoa virtual keys
     uint8_t set_2[8];                           // PS/2 Set 2 make code
-} KeyMapInfo;
+};
 
 // Mac virtual keys can be found in the following file:
 //
@@ -176,23 +176,23 @@ static const KeyMapInfo key_map[] = {
     { { 0xFFFF }, { 0, 0 } },
 };
 
-typedef enum
+enum ModifierKeyCode
 {
     modifierKeyStateShift = 0,
     modifierKeyStateControl = 1,
     modifierKeyStateAlt = 2,
     modifierKeyStateCapsLock = 3,
     modifierKeyStateCommand = 4
-} ModifierKeyCode;
+};
 
-typedef struct
+struct ModifierState
 {
     int keyState[5];
-} ModifierState;
+};
 
 ModifierState modifierState;
 
-typedef struct
+struct ModifierMapInfo
 {
     uint32_t modifierMask;
     int checkMask;
@@ -201,23 +201,23 @@ typedef struct
     uint8_t set_2_left[8];
     uint8_t set_2_right[8];
     int simulateMenuButton;
-} ModifierMapInfo;
+} ;
 
 // The following are from the "NSEventModifierFlagOption" enumeration.
-typedef enum
+enum NativeModifierFlag
 {
     nativeModifierFlagShift = (1 << 17),
     nativeModifierFlagControl = (1 << 18),
     nativeModifierFlagOption = (1 << 19),
     nativeModifierFlagCommand = (1 << 20)
-} NativeModifierFlag;
+};
 
 static const ModifierMapInfo modifier_map[] = {
     { nativeModifierFlagShift, modifierKeyStateShift, 0x102, 0x104, { 0x12 }, { 0x59 }, 0 },                       // Shift.
     { nativeModifierFlagControl, modifierKeyStateControl, 0x101, 0x2100, { 0x14 }, { 0xe0, 0x14 }, 0 },            // Control.
     { nativeModifierFlagOption, modifierKeyStateAlt, 0x120, 0x140, { 0x11 }, { 0xe0, 0x11 }, 0 },                  // Alt.
     { nativeModifierFlagCommand, modifierKeyStateCommand, 0x100108, 0x100110, { 0xe0, 0x1f }, { 0xe0, 0x27 }, 1 }, // Command.
-    { 0x1 << 31, 0, 0, 0, { 0 }, { 0 }, 0 },
+    { 1U << 31, 0, 0, 0, { 0 }, { 0 }, 0 },
 };
 
 int get_virtual_key_index(size_t k)

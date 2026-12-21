@@ -298,7 +298,7 @@ filled in later */
  */
 int hostfs_is_dotfile_platform(const char *hostPath)
 {
-    const char *fileName = path_extract_filename(hostPath);
+    const char *fileName = path_get_filename(hostPath);
     if (fileName[0] == '.')
     {
         return 1;

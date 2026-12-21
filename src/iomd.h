@@ -23,11 +23,6 @@
 
 #include "models.h"
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 /* The individual bits of the IRQ registers */
 #define IOMD_IRQA_PARALLEL 0x01
 // Unused				0x02
@@ -83,18 +78,18 @@ extern "C"
 #define IOMD_DMA_STATUS_INTERRUPT 0x02
 #define IOMD_DMA_STATUS_OVERRUN 0x04
 
-typedef struct
+struct iomd_irq
 {
     uint8_t status;
     uint8_t mask;
-} iomd_irq;
+};
 
-typedef struct
+struct iomd_timer
 {
     uint32_t in_latch;
     int32_t counter;
     uint32_t out_latch;
-} iomd_timer;
+};
 
 struct iomd
 {
@@ -142,7 +137,4 @@ extern void iomd_flyback(int flyback_new);
 
 extern void gentimerirq(uint64_t nsec_timer);
 
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 #endif

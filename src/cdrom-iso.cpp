@@ -21,17 +21,27 @@
 #define _LARGEFILE_SOURCE
 #define _LARGEFILE64_SOURCE
 
-#include <stdio.h>
+#include <cstdio>
 
-#include "rpcemu.h"
-#include "ide.h"
 #include "cdrom-iso.h"
-
-static ATAPI iso_atapi;
+#include "ide.h"
+#include "rpcemu.h"
 
 static int iso_discchanged = 0;
 static FILE *iso_file;
 static int iso_empty = 0;
+
+static void iso_close(void);
+static void iso_exit(void);
+static uint8_t iso_getcurrentsubchannel(uint8_t *b, int msf);
+static void iso_null(void);
+static void iso_playaudio(uint32_t pos, uint32_t len);
+static void iso_readsector(uint8_t *b, int sector);
+static int iso_readtoc(unsigned char *b, unsigned char starttrack, int msf);
+static int iso_ready(void);
+static void iso_seek(uint32_t pos);
+
+static ATAPI iso_atapi = { iso_ready, iso_readtoc, iso_getcurrentsubchannel, iso_readsector, iso_playaudio, iso_seek, iso_null, iso_null, iso_null, iso_null, iso_null, iso_exit };
 
 static int iso_ready(void)
 {
@@ -182,5 +192,3 @@ void iso_init(void)
     iso_empty = 1;
     atapi = &iso_atapi;
 }
-
-static ATAPI iso_atapi = { iso_ready, iso_readtoc, iso_getcurrentsubchannel, iso_readsector, iso_playaudio, iso_seek, iso_null, iso_null, iso_null, iso_null, iso_null, iso_exit };

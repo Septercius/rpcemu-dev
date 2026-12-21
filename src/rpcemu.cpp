@@ -20,11 +20,11 @@
 
 /* Main loop
    Should be platform independent */
-#include <assert.h>
-#include <stdarg.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <time.h>
+#include <cassert>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <unistd.h>
 
 #ifdef RPCEMU_PLATFORM_WIN32
@@ -72,23 +72,23 @@
 
 char discname[2][260] = { "boot.adf", "notboot.adf" };
 
-Config config = { 0, /* mem_size */
-    0,               /* vram_size */
-    NULL,            /* username */
-    NULL,            /* ipaddress */
-    NULL,            /* macaddress */
-    NULL,            /* bridgename */
-    0,               /* refresh */
-    1,               /* soundenabled */
-    1,               /* cdromenabled */
-    0,               /* cdromtype  -- Only used on Windows build */
-    "",              /* isoname */
-    1,               /* mousehackon */
-    0,               /* mousetwobutton */
-    NetworkType_Off, /* network_type */
-    0,               /* cpu_idle */
-    1,               /* show_fullscreen_message */
-    NULL,            /* network_capture */
+Config config = { 0,        /* mem_size */
+    0,                      /* vram_size */
+    NULL,                   /* username */
+    NULL,                   /* ipaddress */
+    NULL,                   /* macaddress */
+    NULL,                   /* bridgename */
+    0,                      /* refresh */
+    1,                      /* soundenabled */
+    1,                      /* cdromenabled */
+    0,                      /* cdromtype  -- Only used on Windows build */
+    "",                     /* isoname */
+    1,                      /* mousehackon */
+    0,                      /* mousetwobutton */
+    NetworkType::Off,       /* network_type */
+    0,                      /* cpu_idle */
+    1,                      /* show_fullscreen_message */
+    NULL,                   /* network_capture */
 
 #ifdef FEATURE_MULTI_HOSTFS
     0, /* confirm_quit */
@@ -143,7 +143,7 @@ void UNIMPLEMENTEDFL(const char *file, unsigned line, const char *section, const
     assert(format);
 
     va_start(arg_list, format);
-    vsprintf(buffer, format, arg_list);
+    vsprintf(buffer, 1024, format, arg_list);
     va_end(arg_list);
 
     rpclog("UNIMPLEMENTED: %s: %s(%u): %s\n", section, file, line, buffer);
@@ -215,7 +215,7 @@ void resetrpc(void)
 #ifdef FEATURE_NETWORKING
     network_reset();
 
-    if (config.network_type != NetworkType_Off)
+    if (config.network_type != NetworkType::Off)
     {
         network_init();
     }
@@ -582,7 +582,7 @@ int rpcemu_config_is_reset_required(const Config *new_config, Model new_model)
     }
 
     /* vram size has changed on a machine without fixed vram size */
-    if ((machine.memory_flags & MemoryFlags_VRAMVariable) != 0 && config.vram_size != new_config->vram_size)
+    if ((machine.memory_flags & MemoryFlags::VRAMVariable) == MemoryFlags::VRAMVariable && config.vram_size != new_config->vram_size)
     {
         needs_reset = 1;
     }
@@ -676,18 +676,18 @@ void rpcemu_config_apply_new_settings(Config *new_config, Model new_model)
     }
     
     // Override the memory size if it is fixed.
-    if ((machine.memory_flags & MemoryFlags_RAMFixed) != 0)
+    if ((machine.memory_flags & MemoryFlags::RAMFixed) == MemoryFlags::RAMFixed)
     {
         new_config->mem_size = machine.ram_fixed_size;
     }
 
     // Override the VRAM where it is absent or fixed.
-    if ((machine.memory_flags & MemoryFlags_VRAMNone) != 0)
+    if ((machine.memory_flags & MemoryFlags::VRAMNone) == MemoryFlags::VRAMNone)
     {
         // No VRAM.
         new_config->vram_size = 0;
     }
-    else if ((machine.memory_flags & MemoryFlags_VRAMFixed) != 0)
+    else if ((machine.memory_flags & MemoryFlags::VRAMFixed) == MemoryFlags::VRAMFixed)
     {
         // Fixed level of VRAM.
         new_config->vram_size = machine.vram_fixed_size;

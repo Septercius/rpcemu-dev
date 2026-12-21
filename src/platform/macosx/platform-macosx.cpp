@@ -18,14 +18,13 @@
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
 */
 
-#include <assert.h>
+#include <cassert>
+#include <cerrno>
+#include <climits>
+#include <csignal>
 #include <dirent.h>
-#include <errno.h>
-#include <limits.h>
 #include <pthread.h>
-#include <signal.h>
-#include <stdbool.h>
-#include <string.h>
+#include <cstring>
 
 #include <sys/statvfs.h>
 #include <sys/types.h>

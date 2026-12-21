@@ -20,11 +20,11 @@
 
 /* NEC 765/Intel 82077 Floppy drive emulation, on RPC/A7000 a part of the
    SMC 37C665GT PC style Super IO chip */
-#include <assert.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "arm.h"
 #include "disc-adf.h"
@@ -88,7 +88,7 @@ static struct
 } fdc;
 
 /* This enumeration must be kept in sync with the formats[] array */
-typedef enum
+enum DiscFormat
 {
     DISC_FORMAT_ADFS_DE_800K,
     DISC_FORMAT_ADFS_F_1600K,
@@ -96,9 +96,9 @@ typedef enum
     DISC_FORMAT_DOS_360K,
     DISC_FORMAT_DOS_720K,
     DISC_FORMAT_DOS_1440K,
-} DiscFormat;
+};
 
-typedef struct
+struct FormatDetails
 {
     const char *name;
     const char *extension;
@@ -108,10 +108,10 @@ typedef struct
     int sectorsize;
     int sectorskew; ///< What is the first sector in a track? e.g 0-79 or 1-80
     int density;
-} Format;
+};
 
 /* This array must be kept in sync with the disc_format enumeration */
-static const Format formats[] = { { "ADFS D/E 800KB", "adf", 2, 80, 5, 1024, 0, 2 }, { "ADFS F 1600KB", "adf", 2, 80, 10, 1024, 0, 0 }, { "ADFS L 640KB", "adl", 2, 80, 16, 256, 0, 2 }, { "DOS 360KB", "img", 2, 40, 9, 512, 1, 2 }, { "DOS 720KB", "img", 2, 80, 9, 512, 1, 2 }, { "DOS 1440KB", "img", 2, 80, 18, 512, 1, 0 } };
+static const FormatDetails formats[] = { { "ADFS D/E 800KB", "adf", 2, 80, 5, 1024, 0, 2 }, { "ADFS F 1600KB", "adf", 2, 80, 10, 1024, 0, 0 }, { "ADFS L 640KB", "adl", 2, 80, 16, 256, 0, 2 }, { "DOS 360KB", "img", 2, 40, 9, 512, 1, 2 }, { "DOS 720KB", "img", 2, 80, 9, 512, 1, 2 }, { "DOS 1440KB", "img", 2, 80, 18, 512, 1, 0 } };
 
 int fdccallback = 0;
 int motoron = 0;
@@ -162,7 +162,7 @@ void fdc_image_load(const char *fn, int drive)
     FILE *f;
     const char *extension;
     long len;
-    const Format *format;
+    const FormatDetails *format;
     int is_hfe = 0;
 
     assert(drive == 0 || drive == 1); // Only support two drives

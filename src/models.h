@@ -1,99 +1,103 @@
 #ifndef MODELS_H
 #define MODELS_H
 
-#include <stdint.h>
+#include <cstdint>
+#include <type_traits>
+
+#include "enum-operators.h"
+
+#define MODEL_MAX 7
 
 /** ARM architecture type */
-typedef enum
+enum class ARMArchitecture
 {
-    ARMArchitecture_V3,
-    ARMArchitecture_V4
-} ARMArchitecture;
+    V3,
+    V4
+};
 
 /** The type of processor configured */
-typedef enum
+enum class CPUModel
 {
-    CPUModel_ARM610,
-    CPUModel_ARM710,
-    CPUModel_SA110,
-    CPUModel_ARM7500,
-    CPUModel_ARM7500FE,
-    CPUModel_ARM810
-} CPUModel;
+    ARM610,
+    ARM710,
+    SA110,
+    ARM7500,
+    ARM7500FE,
+    ARM810
+};
 
-/* I2C bit fields */
-typedef enum
+/* I2C devices */
+enum class I2CDevice
 {
-    I2CBitField_PCF8583 = (1 << 0),
-    I2CBitField_SPD_DIMM0 = (1 << 1)
-} I2CBitField;
+    PCF8583 = (1 << 0),
+    SPD_DIMM0 = (1 << 1)
+};
 
 /** The type of IOMD chip */
-typedef enum
+enum class IOMDType
 {
-    IOMDType_IOMD,
-    IOMDType_ARM7500,
-    IOMDType_ARM7500FE,
-    IOMDType_IOMD2
-} IOMDType;
+    IOMD,
+    ARM7500,
+    ARM7500FE,
+    IOMD2
+};
 
 /** Memory flags */
-typedef enum
+enum class MemoryFlags
 {
-    MemoryFlags_RAMFixed = (1 << 0),
-    MemoryFlags_RAMVariable = (1 << 1),
-    MemoryFlags_VRAMNone = (1 << 2),
-    MemoryFlags_VRAMFixed = (1 << 3),
-    MemoryFlags_VRAMVariable = (1 << 4)
-} MemoryFlags;
+    RAMFixed = (1 << 0),
+    RAMVariable = (1 << 1),
+    VRAMNone = (1 << 2),
+    VRAMFixed = (1 << 3),
+    VRAMVariable = (1 << 4)
+};
 
 /** Selection of models that the emulator can emulate. */
-typedef enum
+enum class Model
 {
-    Model_RPCARM610,
-    Model_RPCARM710,
-    Model_RPCSA110,
-    Model_A7000,
-    Model_A7000Plus,
-    Model_RPCARM810,
-    Model_Phoebe,
-    Model_MAX /**< Always last entry */
-} Model;
+    RPCARM610,
+    RPCARM710,
+    RPCSA110,
+    A7000,
+    A7000Plus,
+    RPCARM810,
+    Phoebe
+};
 
 /* Type of mouse controller */
-typedef enum
+enum class MouseController
 {
-    MouseController_I8042,
-    MouseController_IOMD
-} MouseController;
+    I8042,
+    IOMD
+};
 
 /* Type of mouse */
-typedef enum
+enum class MouseType
 {
-    MouseType_PS2,
-    MouseType_Quadrature
-} MouseType;
+    PS2,
+    Quadrature
+};
 
 /** The type of networking configured */
-typedef enum
+enum class NetworkType
 {
-    NetworkType_Off,
-    NetworkType_NAT,
-    NetworkType_EthernetBridging,
-    NetworkType_IPTunnelling,
-} NetworkType;
+    Off,
+    NAT,
+    EthernetBridging,
+    IPTunnelling,
+};
 
 /** The type of SuperIO chip */
-typedef enum
+enum class SuperIOType
 {
-    SuperIOType_FDC37C665GT,
-    SuperIOType_FDC37C672
-} SuperIOType;
+    FDC37C665GT,
+    FDC37C672
+};
 
 /** Structure to hold details about a model that the emulator can emulate */
-typedef struct
+struct ModelDetails
 {
-    Model model;                        /**< Model code */
+    Model model;                            /**< Model code */
     const char *display_name;               /**< String displayed in the UI */
     const char *name;                       /**< String used in the Config file to select model */
     ARMArchitecture arm_architecture;       /**< ARM architecture version */
@@ -102,27 +106,30 @@ typedef struct
     MouseController mouse_controller;       /**< Type of mouse controller */
     MouseType mouse_type;                   /**< Type of mouse in this model */
     SuperIOType super_type;                 /**< SuperIO chip used in this model */
-    uint32_t i2c_devices;                   /**< Bitfield of devices on the I2C bus */
+    I2CDevice i2c_devices;                  /**< Bitfield of devices on the I2C bus */
     MemoryFlags memory_flags;               /**< Flags for memory */
     int ram_fixed_size;                     /**< Fixed RAM size (in megabytes) */
     int vram_fixed_size;                    /**< Fixed VRAM size (in megabytes) */
-} ModelDetails;
+};
 
 extern const ModelDetails models[]; /**< array of details of models the emulator can emulate */
 
 extern ModelDetails machine; /**< The details of the current model being emulated */
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 extern const char *models_get_name(Model model);
 extern Model models_find_type(const char *name, Model defaultModel);
 extern const ModelDetails *models_find(Model model);
 
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
+ENUM_OPERATOR_AND(I2CDevice)
+ENUM_OPERATOR_AND_EQUALS(I2CDevice)
+ENUM_OPERATOR_NOT(I2CDevice)
+ENUM_OPERATOR_OR(I2CDevice)
+ENUM_OPERATOR_OR_EQUALS(I2CDevice)
+
+ENUM_OPERATOR_AND(MemoryFlags)
+ENUM_OPERATOR_AND_EQUALS(MemoryFlags)
+ENUM_OPERATOR_NOT(MemoryFlags)
+ENUM_OPERATOR_OR(MemoryFlags)
+ENUM_OPERATOR_OR_EQUALS(MemoryFlags)
 
 #endif

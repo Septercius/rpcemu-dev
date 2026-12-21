@@ -23,10 +23,10 @@
   work, and GCC stuff tends to crash.*/
 // #define FPA
 
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
 
 #include "arm.h"
 #include "cp15.h"
@@ -375,7 +375,7 @@ void arm_reset()
     arm.reg[16] = SUPERVISOR | 0xd0;
     arm.mode = SUPERVISOR;
     pccache = 0xFFFFFFFF;
-    if (machine.arm_architecture == ARMArchitecture_V4)
+    if (machine.arm_architecture == ARMArchitecture::V4)
     {
         arm.r15_diff = 0;
         arm.abort_base_restored = 1;
@@ -395,7 +395,7 @@ void arm_dump(void)
 {
     char s[1024];
 
-    sprintf(s,
+    snprintf(s, 1024, 
         "r0 = %08x    r4 = %08x    r8  = %08x    r12 = %08x\n"
         "r1 = %08x    r5 = %08x    r9  = %08x    r13 = %08x\n"
         "r2 = %08x    r6 = %08x    r10 = %08x    r14 = %08x\n"

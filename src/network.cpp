@@ -21,9 +21,9 @@
 /*
  network.c - code shared between each host platforms networking support
  */
-#include <assert.h>
+#include <cassert>
 #include <ctype.h>
-#include <string.h>
+#include <cstring>
 
 #include "mem.h"
 #include "network-nat.h"
@@ -103,7 +103,7 @@ static void network_rom_init(void)
     }
 
     // Allocate memory
-    romdata = calloc(poduleromsize, 1);
+    romdata = (uint8_t *) calloc(poduleromsize, 1);
     if (romdata == NULL)
     {
         fatal("Out of Memory");
@@ -207,7 +207,7 @@ void network_irq_lower(void)
  */
 void memcpytohost(void *dest, uint32_t src, size_t len)
 {
-    char *dst = dest;
+    char *dst = (char *) dest;
 
     while (len--)
     {
@@ -225,7 +225,7 @@ void memcpytohost(void *dest, uint32_t src, size_t len)
  */
 void memcpyfromhost(uint32_t dest, const void *source, size_t len)
 {
-    const char *src = source;
+    const char *src = (const char *) source;
 
     while (len--)
     {
@@ -270,7 +270,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
         /* Turned off */
         free(config.bridgename);
         config.bridgename = NULL;
-        if (config.network_type == NetworkType_EthernetBridging)
+        if (config.network_type == NetworkType::EthernetBridging)
         {
             restart_required = 1;
         }
@@ -279,7 +279,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
     {
         /* Turned on */
         config.bridgename = strdup(bridgename);
-        if (config.network_type == NetworkType_EthernetBridging)
+        if (config.network_type == NetworkType::EthernetBridging)
         {
             restart_required = 1;
         }
@@ -291,7 +291,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
             /* Bridgename changed */
             free(config.bridgename);
             config.bridgename = strdup(bridgename);
-            if (config.network_type == NetworkType_EthernetBridging)
+            if (config.network_type == NetworkType::EthernetBridging)
             {
                 restart_required = 1;
             }
@@ -303,7 +303,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
         /* Turned off */
         free(config.ipaddress);
         config.ipaddress = NULL;
-        if (config.network_type == NetworkType_IPTunnelling)
+        if (config.network_type == NetworkType::IPTunnelling)
         {
             restart_required = 1;
         }
@@ -312,7 +312,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
     {
         /* Turned on */
         config.ipaddress = strdup(ipaddress);
-        if (config.network_type == NetworkType_IPTunnelling)
+        if (config.network_type == NetworkType::IPTunnelling)
         {
             restart_required = 1;
         }
@@ -324,7 +324,7 @@ int network_config_changed(NetworkType network_type, const char *bridgename, con
             /* ipaddress changed */
             free(config.ipaddress);
             config.ipaddress = strdup(ipaddress);
-            if (config.network_type == NetworkType_IPTunnelling)
+            if (config.network_type == NetworkType::IPTunnelling)
             {
                 restart_required = 1;
             }
@@ -341,7 +341,7 @@ void network_init(void)
 {
     int success;
 
-    assert(config.network_type == NetworkType_NAT || config.network_type == NetworkType_EthernetBridging || config.network_type == NetworkType_IPTunnelling);
+    assert(config.network_type == NetworkType::NAT || config.network_type == NetworkType::EthernetBridging || config.network_type == NetworkType::IPTunnelling);
 
     /* Build podule header */
     if (romdata == NULL)
@@ -350,7 +350,7 @@ void network_init(void)
     }
 
     // Initialise networking
-    if (config.network_type == NetworkType_NAT)
+    if (config.network_type == NetworkType::NAT)
     {
         // Call NAT initialisation code
         success = network_nat_init();
@@ -383,7 +383,7 @@ void network_init(void)
  */
 void network_reset(void)
 {
-    if (config.network_type == NetworkType_NAT)
+    if (config.network_type == NetworkType::NAT)
     {
         // Call NAT reset code
         network_nat_reset();
@@ -415,7 +415,7 @@ void network_swi(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t r4
     switch (r0)
     {
         case 0: // Transmit
-            if (config.network_type == NetworkType_NAT)
+            if (config.network_type == NetworkType::NAT)
             {
                 *retr0 = network_nat_tx(r1, r2, r3, r4, r5);
             }
@@ -425,7 +425,7 @@ void network_swi(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t r4
             }
             break;
         case 1: // Receive
-            if (config.network_type == NetworkType_NAT)
+            if (config.network_type == NetworkType::NAT)
             {
                 *retr0 = network_nat_rx(r1, r2, r3, retr1);
             }
@@ -435,7 +435,7 @@ void network_swi(uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, uint32_t r4
             }
             break;
         case 2:
-            if (config.network_type == NetworkType_NAT)
+            if (config.network_type == NetworkType::NAT)
             {
                 network_nat_setirqstatus(r2);
             }

@@ -1,7 +1,7 @@
 #ifndef MULTI_HOSTFS_MACOSX_H
 #define MULTI_HOSTFS_MACOSX_H
 
-#include <stdint.h>
+#include <cstdint>
 
 enum OBJECT_TYPE
 {
@@ -10,14 +10,14 @@ enum OBJECT_TYPE
     OBJECT_TYPE_DIRECTORY = 2,
 };
 
-typedef struct
+struct risc_os_object_info
 {
     uint32_t type;
     uint32_t load;
     uint32_t exec;
     uint32_t length;
     uint32_t attribs;
-} risc_os_object_info;
+};
 
 extern int hostfs_is_dotfile_platform(const char *hostPath);
 extern int hostfs_is_systemfile_platform(const char *hostPath);

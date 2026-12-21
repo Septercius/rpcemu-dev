@@ -201,7 +201,7 @@ void network_plt_setirqstatus(uint32_t address)
 
 int network_plt_init(void)
 {
-    if (config.network_type == NetworkType_IPTunnelling)
+    if (config.network_type == NetworkType::IPTunnelling)
     {
         error("IP Tunnelling networking is not supported on Windows");
         return 0;

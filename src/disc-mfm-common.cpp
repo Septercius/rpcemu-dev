@@ -1,5 +1,5 @@
 /*Common handling for raw FM/MFM bitstreams*/
-#include <stdint.h>
+#include <cstdint>
 
 #include "disc-mfm-common.h"
 #include "disc.h"

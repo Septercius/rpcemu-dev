@@ -101,15 +101,15 @@ static int tun_alloc(void)
     int fd;
     int sd;
 
-    assert(config.network_type == NetworkType_EthernetBridging || config.network_type == NetworkType_IPTunnelling);
+    assert(config.network_type == NetworkType::EthernetBridging || config.network_type == NetworkType::IPTunnelling);
 
-    if (config.network_type == NetworkType_IPTunnelling && config.ipaddress == NULL)
+    if (config.network_type == NetworkType::IPTunnelling && config.ipaddress == NULL)
     {
         error("IP address not configured");
         return -1;
     }
 
-    if (config.network_type == NetworkType_EthernetBridging && config.bridgename == NULL)
+    if (config.network_type == NetworkType::EthernetBridging && config.bridgename == NULL)
     {
         error("Network Bridgename not configured");
         return -1;
@@ -138,7 +138,7 @@ static int tun_alloc(void)
         return -1;
     }
 
-    if (config.network_type == NetworkType_IPTunnelling)
+    if (config.network_type == NetworkType::IPTunnelling)
     {
         addr = (struct sockaddr_in *) (&ifr.ifr_addr);
         addr->sin_family = AF_INET;
@@ -150,7 +150,7 @@ static int tun_alloc(void)
             return -1;
         }
     }
-    else if (config.network_type == NetworkType_EthernetBridging)
+    else if (config.network_type == NetworkType::EthernetBridging)
     {
         struct ifreq brifr;
 

@@ -20,7 +20,7 @@
 
 /* arm_common.c - sections of code that are shared between the interpreted and dynarec builds */
 
-#include <stdint.h>
+#include <cstdint>
 
 #include "rpcemu.h"
 #include "arm.h"
@@ -733,7 +733,7 @@ int opSWI(uint32_t opcode)
 #ifdef FEATURE_NETWORKING
     else if (swinum == ARCEM_SWI_NETWORK)
     {
-        if (config.network_type != NetworkType_Off)
+        if (config.network_type != NetworkType::Off)
         {
             network_swi(arm.reg[0], arm.reg[1], arm.reg[2], arm.reg[3], arm.reg[4], arm.reg[5], &arm.reg[0], &arm.reg[1]);
         }

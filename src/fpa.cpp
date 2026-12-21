@@ -21,7 +21,7 @@
 /* FPA emulation
    Not enabled by default due to bugs */
 
-#include <math.h>
+#include <cmath>
 
 #include "arm.h"
 #include "mem.h"

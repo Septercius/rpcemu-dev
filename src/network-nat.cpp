@@ -1,8 +1,8 @@
-#include <assert.h>
-#include <errno.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include <cassert>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -10,6 +10,7 @@
 
 #include "mem.h"
 #include "network-nat.h"
+#include "network-slirp.h"
 #include "network.h"
 #include "podules.h"
 #include "rpcemu.h"
@@ -127,7 +128,7 @@ int slirp_can_output(void *opaque)
  */
 static void network_nat_init_mac_address(void)
 {
-    if (config.macaddress != NULL)
+    if (strlen(config.macaddress) > 0)
     {
         // Parse supplied MAC address
         if (network_macaddress_parse(config.macaddress, network_hwaddr))

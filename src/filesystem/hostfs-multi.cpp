@@ -17,13 +17,15 @@
 
  */
 
-#include <assert.h>
+#include <cassert>
+#include <cerrno>
+#include <climits>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <ctype.h>
-#include <errno.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 #include <dirent.h>
 #ifdef _MSC_VER
@@ -31,8 +33,6 @@
 #else
 #include <unistd.h>
 #endif
-#include <limits.h>
-#include <stdint.h>
 #include <sys/stat.h>
 
 #include "arm.h"
@@ -62,12 +62,12 @@
 #endif
 
 /** Registration states of HostFS module with backend code */
-typedef enum
+enum HostFSState
 {
     HOSTFS_STATE_UNREGISTERED, /**< Module not yet registered */
     HOSTFS_STATE_REGISTERED,   /**< Module successfully registered */
     HOSTFS_STATE_IGNORE,       /**< Ignoring activity after failing to register */
-} HostFSState;
+};
 
 enum OPEN_MODE
 {
@@ -87,6 +87,7 @@ enum FILE_INFO_WORD
 
 enum FILECORE_ERROR
 {
+    FILECORE_ERROR_NONE = 0,
     FILECORE_ERROR_BADRENAME = 0xb0,
     FILECORE_ERROR_DIRNOTEMPTY = 0xb4,
     FILECORE_ERROR_TOOMANYOPEN = 0xc0, /* Too many open files */
@@ -145,23 +146,23 @@ enum HOSTFS_FREE_OPERATION
     HOSTFS_FREE_OPERATION_FREE64 = 4
 };
 
-typedef struct
+struct HostFSDirectoryState
 {
     char CSD[PATH_MAX];
     char PSD[PATH_MAX];
     char Lib[PATH_MAX];
     char URD[PATH_MAX];
-} HostFSDirectoryState;
+};
 
 /**
  * Type used to cache information about a directory entry.
  * Contains name and RISC OS object info
  */
-typedef struct
+struct cache_directory_entry
 {
     unsigned name_offset; /**< Offset within cache_names[] */
     risc_os_object_info object_info;
-} cache_directory_entry;
+};
 
 /* TODO Avoid duplicate macro with extnrom.c */
 #define ROUND_UP_TO_4(x) (((x) + 3) & (~3))
@@ -251,7 +252,7 @@ static int hostfs_find_drive_from_name(char *discName)
             continue;
         }
 
-        sprintf(id, "%d", drive->id);
+        snprintf(id, 2, "%d", drive->id);
         if (strcmp(id, discName) == 0)
         {
             strcpy(discName, drive->driveName);
@@ -306,7 +307,7 @@ static void hostfs_ensure_buffer_size(size_t buffer_size_needed)
 {
     if (buffer_size_needed > buffer_size)
     {
-        buffer = realloc(buffer, buffer_size_needed);
+        buffer = (unsigned char *) realloc(buffer, buffer_size_needed);
         if (!buffer)
         {
             fprintf(stderr, "HostFS could not increase buffer size to %lu bytes\n", (unsigned long) buffer_size_needed);
@@ -570,13 +571,13 @@ static void path_construct(const char *old_path, const char *ro_path, char *new_
         /* Don't set for default filetype */
         if (filetype != DEFAULT_FILE_TYPE)
         {
-            sprintf(new_suffix, ",%03x", filetype);
+            snprintf(new_suffix, PATH_MAX, ",%03x", filetype);
         }
     }
     else
     {
         /* File has load and exec addresses */
-        sprintf(new_suffix, ",%x-%x", load, exec);
+        snprintf(new_suffix, PATH_MAX, ",%x-%x", load, exec);
     }
 }
 
@@ -913,14 +914,14 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
             /* This component of the path is invalid */
             /* Return what we have of the host_pathname */
 
-            return 0;
+            return FILECORE_ERROR_NONE;
         }
 
         /* Append Host's name for this component to the working Host path */
         path_append(host_pathname, host_name);
     }
 
-    return 0;
+    return FILECORE_ERROR_NONE;
 }
 
 /* Search through the open_file[] array, and allocate an index.
@@ -1825,8 +1826,8 @@ static void hostfs_func_8_rename(ARMul_State *state)
  */
 static int hostfs_directory_entry_compare(const void *e1, const void *e2)
 {
-    const cache_directory_entry *entry1 = e1;
-    const cache_directory_entry *entry2 = e2;
+    const cache_directory_entry *entry1 = (const cache_directory_entry *) e1;
+    const cache_directory_entry *entry2 = (const cache_directory_entry *) e2;
     const char *name1 = cache_names + entry1->name_offset;
     const char *name2 = cache_names + entry2->name_offset;
 
@@ -1854,11 +1855,11 @@ static void hostfs_cache_dir(const char *directory_name)
     /* Allocate memory initially */
     if (!cache_entries)
     {
-        cache_entries = malloc(cache_entries_capacity * sizeof(cache_directory_entry));
+        cache_entries = (cache_directory_entry *) malloc(cache_entries_capacity * sizeof(cache_directory_entry));
     }
     if (!cache_names)
     {
-        cache_names = malloc(cache_names_capacity);
+        cache_names = (char *) malloc(cache_names_capacity);
     }
     if ((!cache_entries) || (!cache_names))
     {
@@ -1912,7 +1913,7 @@ static void hostfs_cache_dir(const char *directory_name)
         if (string_space > (cache_names_capacity - name_ptr))
         {
             cache_names_capacity *= 2;
-            cache_names = realloc(cache_names, cache_names_capacity);
+            cache_names = (char *) realloc(cache_names, cache_names_capacity);
             if (!cache_names)
             {
                 fprintf(stderr, "hostfs_cache_dir(): Out of memory\n");
@@ -1933,7 +1934,7 @@ static void hostfs_cache_dir(const char *directory_name)
         if (entry_ptr == cache_entries_capacity)
         {
             cache_entries_capacity *= 2;
-            cache_entries = realloc(cache_entries, cache_entries_capacity * sizeof(cache_directory_entry));
+            cache_entries = (cache_directory_entry *) realloc(cache_entries, cache_entries_capacity * sizeof(cache_directory_entry));
             if (!cache_entries)
             {
                 fprintf(stderr, "hostfs_cache_dir(): Out of memory\n");

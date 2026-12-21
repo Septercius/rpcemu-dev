@@ -25,10 +25,10 @@
 
 typedef uint32_t ARMword;
 
-typedef struct
+struct ARMul_State
 {
     uint32_t *Reg;
-} ARMul_State;
+};
 
 extern void multi_hostfs_reset(void);
 extern void multi_hostfs_swi_dispatch(int swinum, ARMul_State *state);

@@ -31,7 +31,7 @@ extern void callbackide(void);
 extern void resetide(void);
 
 /*ATAPI stuff*/
-typedef struct ATAPI
+struct ATAPI
 {
     int (*ready)(void);
     int (*readtoc)(unsigned char *b, unsigned char starttrack, int msf);
@@ -45,7 +45,7 @@ typedef struct ATAPI
     void (*resume)(void);
     void (*stop)(void);
     void (*exit)(void);
-} ATAPI;
+};
 
 extern ATAPI *atapi;
 extern int idecallback;

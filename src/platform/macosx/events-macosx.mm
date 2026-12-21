@@ -20,8 +20,8 @@
 
 #define UNUSED(x) (void) (x)
 
-#include <stddef.h>
-#include <stdint.h>
+#include <cstddef>
+#include <cstdint>
 
 #include <Carbon/Carbon.h>
 #include <Cocoa/Cocoa.h>

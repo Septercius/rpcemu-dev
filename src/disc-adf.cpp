@@ -1,13 +1,11 @@
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
 
 #include "disc-adf.h"
 #include "disc.h"
 #include "fdc.h"
 #include "rpcemu.h"
-
-static disc_funcs adf_disc_funcs;
 
 static struct
 {
@@ -44,6 +42,18 @@ static struct
     int index;
 } adf_state;
 
+static void adf_close(int drive);
+static void adf_format(int drive, int track, int side, int density);
+static void adf_poll(void);
+static void adf_readaddress(int drive, int track, int side, int density);
+static void adf_readsector(int drive, int sector, int track, int side, int density);
+static void adf_seek(int drive, int track);
+static void adf_stop(void);
+static void adf_writesector(int drive, int sector, int track, int side, int density);
+
+static disc_funcs adf_disc_funcs = { .seek = adf_seek, .readsector = adf_readsector, .writesector = adf_writesector, .readaddress = adf_readaddress, .format = adf_format, .stop = adf_stop, .poll = adf_poll, .close = adf_close };
+
+
 void adf_init(void)
 {
     memset(adf, 0, sizeof(adf));
@@ -52,7 +62,6 @@ void adf_init(void)
 
 void adf_load(int drive, const char *fn, int sectors, int size, int sides, int dblstep, int density, int skew)
 {
-    //	rpclog("adf_load: drive=%i fn=%s\n", drive, fn);
     adf[drive].write_prot = 0;
     adf[drive].f = fopen(fn, "rb+");
     if (!adf[drive].f)
@@ -94,7 +103,7 @@ static void adf_seek(int drive, int track)
     {
         return;
     }
-    //        rpclog("Seek %i %i\n", drive, track);
+
     if (adf[drive].dblstep)
     {
         track /= 2;
@@ -142,7 +151,6 @@ static void adf_readsector(int drive, int sector, int track, int side, int densi
 {
     int sector_nr = (sector - adf[drive].skew) + adf[drive].sectors * (track * (adf[drive].dblside ? 2 : 1) + (side ? 1 : 0));
 
-    //	rpclog("adf_readsector: drive=%i sector=%i track=%i side=%i density=%i\n", drive, sector, track, side, density);
     adf_state.sector = sector - adf[drive].skew;
     adf_state.track = track;
     adf_state.side = side;
@@ -162,7 +170,6 @@ static void adf_writesector(int drive, int sector, int track, int side, int dens
 {
     int sector_nr = (sector - adf[drive].skew) + adf[drive].sectors * (track * (adf[drive].dblside ? 2 : 1) + (side ? 1 : 0));
 
-    //	rpclog("adf_writesector: drive=%i sector=%i track=%i side=%i density=%i\n", drive, sector, track, side, density);
     adf_state.sector = sector - adf[drive].skew;
     adf_state.track = track;
     adf_state.side = side;
@@ -184,7 +191,6 @@ static void adf_readaddress(int drive, int track, int side, int density)
         track /= 2;
     }
 
-    //	rpclog("adf_readaddress: drive=%i track=%i side=%i density=%i\n", drive, track, side, density);
     adf_state.drive = drive;
     adf_state.track = track;
     adf_state.side = side;
@@ -222,8 +228,6 @@ static void adf_format(int drive, int track, int side, int density)
 
 static void adf_stop(void)
 {
-    //	rpclog("adf_stop\n");
-
     adf_state.pause = 0;
     adf_state.notfound = 0;
     adf_state.inread = 0;
@@ -325,5 +329,3 @@ static void adf_poll(void)
         }
     }
 }
-
-static disc_funcs adf_disc_funcs = { .seek = adf_seek, .readsector = adf_readsector, .writesector = adf_writesector, .readaddress = adf_readaddress, .poll = adf_poll, .format = adf_format, .stop = adf_stop, .close = adf_close };

@@ -18,11 +18,11 @@
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-#include <errno.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -207,7 +207,7 @@ void initpodulerom(void)
     chunkbase = 0x10;
     filebase = chunkbase + 8 * file + 8;
     poduleromsize = filebase + ((sizeof(description) + 3) & ~3u); /* Word align description string */
-    podulerom = calloc(poduleromsize, 1);
+    podulerom = (uint8_t *) calloc(poduleromsize, 1);
     if (podulerom == NULL)
     {
         fatal("initpodulerom: Out of Memory");
@@ -257,7 +257,7 @@ void initpodulerom(void)
         {
             fatal("initpodulerom: Cannot have more than 4MB of podule ROM files");
         }
-        podulerom = realloc(podulerom, poduleromsize);
+        podulerom = (uint8_t *) realloc(podulerom, poduleromsize);
         if (podulerom == NULL)
         {
             fatal("initpodulerom: Out of Memory");

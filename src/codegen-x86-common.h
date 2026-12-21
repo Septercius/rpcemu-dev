@@ -21,8 +21,8 @@
 #ifndef CODEGEN_X86_COMMON_H
 #define CODEGEN_X86_COMMON_H
 
-#include <stddef.h>
-#include <stdint.h>
+#include <cstddef>
+#include <cstdint>
 
 /* x86 registers */
 #define EAX 0
@@ -72,8 +72,8 @@ static inline void addrel32(const void *addr)
     addlong((uint32_t) (rel - 4));
 }
 
-#define gen_x86_call(addr)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             \
-    addbyte(0xe8);                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     \
+#define gen_x86_call(addr) \
+    addbyte(0xe8); \
     addrel32(addr)
 #define gen_x86_cmc() addbyte(0xf5)
 #define gen_x86_int3() addbyte(0xcc)

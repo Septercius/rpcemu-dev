@@ -19,9 +19,9 @@
  */
 
 /* IOMD emulation */
-#include <assert.h>
-#include <stdint.h>
-#include <stdio.h>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
 
 #include "iomd.h"
 #include "arm.h"
@@ -183,12 +183,12 @@ uint32_t cinit = 0; /**< Cursor DMA Init */
 /**
  * Structure to hold information about the variants of IOMD that are supported.
  */
-typedef struct
+struct IOMDVariant
 {
     uint8_t id_low;     /**< Low byte of ID */
     uint8_t id_high;    /**< High byte of ID */
     uint8_t id_version; /**< Byte of chip version */
-} IOMDVariant;
+};
 
 /**
  * Details of the variants of IOMD that are supported.
@@ -291,7 +291,7 @@ void iomd_write(uint32_t addr, uint32_t val)
 {
     uint32_t reg;
 
-    if (machine.iomd_type == IOMDType_IOMD2)
+    if (machine.iomd_type == IOMDType::IOMD2)
     {
         reg = addr & 0x3fc; /* IOMD2 has 256 registers*/
     }
@@ -308,20 +308,20 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x004_KBDDAT: /* Keyboard data */
-            if (machine.iomd_type != IOMDType_IOMD2)
+            if (machine.iomd_type != IOMDType::IOMD2)
             {
                 keyboard_data_write(val);
             }
             return;
         case IOMD_0x008_KBDCR: /* Keyboard control */
-            if (machine.iomd_type != IOMDType_IOMD2)
+            if (machine.iomd_type != IOMDType::IOMD2)
             {
                 keyboard_control_write(val & 8);
             }
             return;
 
         case IOMD_0x00C_IOLINES: /* General Purpose I/O lines (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 /* Connected to pin/bit 0 is the Monitor Id bit */
                 /* All other pin/bit connections are currently unknown */
@@ -343,7 +343,7 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x01C_SUSMODE: /* Enter SUSPEND mode (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 UNIMPLEMENTED("IOMD Register write", "Call to enter SUSPEND mode 0x%x", val);
                 iomd.susmode = val;
@@ -360,7 +360,7 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x03C_CLKCTL: /* Clock divider control (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 iomd.clkctrl = val;
             }
@@ -401,7 +401,7 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x06C_VIDIMUX: /* LCD and IIS control bits (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 iomd.vidimux = val;
             }
@@ -432,26 +432,26 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x0A0_MOUSEX: /* Mouse X position (Quadrature - IOMD) */
-            if (machine.iomd_type == IOMDType_IOMD)
+            if (machine.iomd_type == IOMDType::IOMD)
             {
                 iomd.mousex = val;
             }
             return;
         case IOMD_0x0A4_MOUSEY: /* Mouse Y position (Quadrature - IOMD) */
-            if (machine.iomd_type == IOMDType_IOMD)
+            if (machine.iomd_type == IOMDType::IOMD)
             {
                 iomd.mousey = val;
             }
             return;
 
         case IOMD_0x0A8_MSEDAT: /* Mouse data (PS/2 - ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 mouse_data_write(val);
             }
             return;
         case IOMD_0x0AC_MSECR: /* Mouse control (PS/2 - ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 mouse_control_write(val);
             }
@@ -466,7 +466,7 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x0CC_DMAEXT: /* DMA external control (IOMD) */
-            if (machine.iomd_type == IOMDType_IOMD)
+            if (machine.iomd_type == IOMDType::IOMD)
             {
                 iomd.dmaext = val;
                 return;
@@ -476,14 +476,14 @@ void iomd_write(uint32_t addr, uint32_t val)
             return;
 
         case IOMD_0x0D0_DRAMWID: /* DRAM width control (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 iomd.dramcr = val;
             }
             return;
 
         case IOMD_0x0D4_SELFREF: /* Force CAS/RAS lines low (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 iomd.selfref = val;
             }
@@ -634,7 +634,7 @@ uint32_t iomd_read(uint32_t addr)
 {
     uint32_t reg;
 
-    if (machine.iomd_type == IOMDType_IOMD2)
+    if (machine.iomd_type == IOMDType::IOMD2)
     {
         reg = addr & 0x3fc; /* IOMD2 has 256 registers*/
     }
@@ -648,7 +648,7 @@ uint32_t iomd_read(uint32_t addr)
         case IOMD_0x000_IOCR: /* I/O control */
             return ((i2cclock) ? 2 : 0) | ((i2cdata) ? 1 : 0) | (iomd.ctrl & 0x7C) | 4 | ((flyback) ? 0x80 : 0);
         case IOMD_0x004_KBDDAT: /* Keyboard data */
-            if (machine.iomd_type != IOMDType_IOMD2)
+            if (machine.iomd_type != IOMDType::IOMD2)
             {
                 return keyboard_data_read();
             }
@@ -657,7 +657,7 @@ uint32_t iomd_read(uint32_t addr)
                 return 0;
             }
         case IOMD_0x008_KBDCR: /* Keyboard control */
-            if (machine.iomd_type != IOMDType_IOMD2)
+            if (machine.iomd_type != IOMDType::IOMD2)
             {
                 return keyboard_status_read();
             }
@@ -667,7 +667,7 @@ uint32_t iomd_read(uint32_t addr)
             }
 
         case IOMD_0x00C_IOLINES: /* General Purpose I/O lines (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 /* Connected to pin/bit 0 is the Monitor Id bit, 0 for VGA, 1 for TV res */
                 /* All other pin/bit connections are currently unknown */
@@ -683,7 +683,7 @@ uint32_t iomd_read(uint32_t addr)
             return iomd.irqa.mask;
 
         case IOMD_0x01C_SUSMODE: /* Enter SUSPEND mode (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return iomd.susmode;
             }
@@ -704,7 +704,7 @@ uint32_t iomd_read(uint32_t addr)
             return iomd.fiq.mask;
 
         case IOMD_0x03C_CLKCTL: /* Clock divider control (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return iomd.clkctrl;
             }
@@ -728,7 +728,7 @@ uint32_t iomd_read(uint32_t addr)
             return iomd.irqc.mask;
 
         case IOMD_0x06C_VIDIMUX: /* LCD and IIS control bits (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return iomd.vidimux;
             }
@@ -749,33 +749,33 @@ uint32_t iomd_read(uint32_t addr)
             return iomd.refcr;
 
         case IOMD_0x094_ID0: /* Chip ID no. low byte */
-            return iomds[machine.iomd_type].id_low;
+            return iomds[(int) machine.iomd_type].id_low;
         case IOMD_0x098_ID1: /* Chip ID no. high byte */
-            return iomds[machine.iomd_type].id_high;
+            return iomds[(int) machine.iomd_type].id_high;
         case IOMD_0x09C_VERSION: /* Chip version number */
-            return iomds[machine.iomd_type].id_version;
+            return iomds[(int) machine.iomd_type].id_version;
 
         case IOMD_0x0A0_MOUSEX: /* Mouse X position (Quadrature - IOMD) */
-            if (machine.iomd_type == IOMDType_IOMD)
+            if (machine.iomd_type == IOMDType::IOMD)
             {
                 return iomd.mousex;
             }
             return 0;
         case IOMD_0x0A4_MOUSEY: /* Mouse Y position (Quadrature - IOMD) */
-            if (machine.iomd_type == IOMDType_IOMD)
+            if (machine.iomd_type == IOMDType::IOMD)
             {
                 return iomd.mousey;
             }
             return 0;
 
         case IOMD_0x0A8_MSEDAT: /* Mouse data (PS/2 - ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return mouse_data_read();
             }
             return 0;
         case IOMD_0x0AC_MSECR: /* Mouse control (PS/2 - ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return mouse_status_read();
             }
@@ -787,7 +787,7 @@ uint32_t iomd_read(uint32_t addr)
             return iomd.ectcr;
 
         case IOMD_0x0CC_DMAEXT: /* DMA external control     (IOMD) */
-            if (machine.iomd_type != IOMDType_ARM7500 && machine.iomd_type != IOMDType_ARM7500FE)
+            if (machine.iomd_type != IOMDType::ARM7500 && machine.iomd_type != IOMDType::ARM7500FE)
             {
                 return iomd.dmaext;
             }
@@ -796,14 +796,14 @@ uint32_t iomd_read(uint32_t addr)
             return 0;
 
         case IOMD_0x0D0_DRAMWID: /* DRAM width control (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return iomd.dramcr;
             }
             return 0;
 
         case IOMD_0x0D4_SELFREF: /* Force CAS/RAS lines low (ARM7500/FE) */
-            if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+            if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
             {
                 return iomd.selfref;
             }
@@ -992,7 +992,7 @@ void iomd_reset()
     iomd.t0.in_latch = 0xffff;
     iomd.t1.in_latch = 0xffff;
 
-    if (machine.iomd_type == IOMDType_ARM7500 || machine.iomd_type == IOMDType_ARM7500FE)
+    if (machine.iomd_type == IOMDType::ARM7500 || machine.iomd_type == IOMDType::ARM7500FE)
     {
         /* ARM7500/ARM7500FE only */
         iomd.susmode = 0; /* SUSPEND Mode, not in suspend mode */

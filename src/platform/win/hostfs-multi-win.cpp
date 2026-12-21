@@ -252,7 +252,7 @@ void hostfs_object_set_timestamp_platform(const char *host_path, uint32_t load, 
  */
 int hostfs_is_dotfile_platform(const char *hostPath)
 {
-    const char *fileName = path_extract_filename(hostPath);
+    const char *fileName = path_get_filename(hostPath);
     if (fileName[0] == '.')
     {
         return 1;

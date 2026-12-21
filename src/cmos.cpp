@@ -25,11 +25,11 @@
   Includes code from Softgun by Jochen Karrer used under the terms of the
   GPLv2.
 */
-#include <errno.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <time.h>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
 
 #include "cmos.h"
 #include "paths.h"
@@ -63,7 +63,7 @@ static unsigned char cmosram[256];
 
 /** Struct to hold the function callbacks for operations on a class
     of I2C connected device */
-typedef struct
+struct I2C_SlaveOps
 {
     int (*start)(void *dev, int i2c_addr, int operation);
     void (*stop)(void *dev);
@@ -77,15 +77,15 @@ typedef struct
      * -----------------------------------------------------
      */
     void (*read_ack)(void *dev, int ack);
-} I2C_SlaveOps;
+} ;
 
 /** Struct to hold the representation of a class of I2C connected device */
-typedef struct
+struct I2C_Slave
 {
     const I2C_SlaveOps *devops;
     void *dev;
     uint8_t address;
-} I2C_Slave;
+} ;
 
 /****************************************************************************/
 
@@ -93,12 +93,12 @@ typedef struct
 #define PCF_STATE_DATA 2
 
 /** The state of the Philips RTC chip */
-typedef struct
+struct PCF8583
 {
     I2C_Slave i2c_slave;
     uint16_t reg_address;
     int state;
-} PCF8583;
+} ;
 
 /**
  * Update CMOS contents to automatically handle various Host and emulation
@@ -133,7 +133,7 @@ static void cmos_update_settings(void)
     /* Automatically configure the mousetype depending on which machine
        model is selected. CMOS location has been verified on 3.50-Select 4
        and 5.17 (*configure mousetype <number>) */
-    if (machine.mouse_type == MouseType_PS2)
+    if (machine.mouse_type == MouseType::PS2)
     {
         cmosram[0x5d] = 3; /* PS/2 mouse */
     }
@@ -270,7 +270,7 @@ static void cmosgettime(void)
  */
 static int pcf8583_write(void *dev, uint8_t data)
 {
-    PCF8583 *pcf = dev;
+    PCF8583 *pcf = (PCF8583 *) dev;
 
     if (pcf->state == PCF_STATE_ADDR)
     {
@@ -305,7 +305,7 @@ static int pcf8583_write(void *dev, uint8_t data)
  */
 static int pcf8583_read(void *dev, uint8_t *data)
 {
-    PCF8583 *pcf = dev;
+    PCF8583 *pcf = (PCF8583 *) dev;
 
     if (pcf->reg_address < 0x10)
     {
@@ -330,7 +330,7 @@ static int pcf8583_read(void *dev, uint8_t *data)
  */
 static int pcf8583_start(void *dev, int i2c_addr, int operation)
 {
-    PCF8583 *pcf = dev;
+    PCF8583 *pcf = (PCF8583 *) dev;
 
     NOT_USED(i2c_addr);
     NOT_USED(operation);
@@ -349,7 +349,7 @@ static int pcf8583_start(void *dev, int i2c_addr, int operation)
  */
 static void pcf8583_stop(void *dev)
 {
-    PCF8583 *pcf = dev;
+    PCF8583 *pcf = (PCF8583 *) dev;
 
     dbgprintf("pcf8583 stop\n");
 
@@ -368,11 +368,11 @@ static I2C_Slave *pcf8583 = &pcf8583_s; /**< Handle of the PCF8583 chip I2C slav
 /****************************************************************************/
 
 /** The state of the SPD chip */
-typedef struct
+struct SPD
 {
     I2C_Slave i2c_slave;
     uint8_t reg_address;
-} SPD;
+};
 
 static uint8_t spd_data[128] = { 128, 8, 4, 12, 10, 1, 64, 0, 0, 1, 1, 0, 0, 8, 0, 0, 0xf, 2, 0x7f, 0x7f, 0x7f, 0x00, 0x3f, 0x10, 0x10, 0x10, 0x10, 1, 1, 1, 1, 0x20 };
 
@@ -385,7 +385,7 @@ static uint8_t spd_data[128] = { 128, 8, 4, 12, 10, 1, 64, 0, 0, 1, 1, 0, 0, 8, 
  */
 static int spd_write(void *dev, uint8_t data)
 {
-    SPD *spd = dev;
+    SPD *spd = (SPD *) dev;
 
     rpclog("spd_write : data = %02X\n", data);
 
@@ -403,7 +403,7 @@ static int spd_write(void *dev, uint8_t data)
  */
 static int spd_read(void *dev, uint8_t *data)
 {
-    SPD *spd = dev;
+    SPD *spd = (SPD *) dev;
 
     *data = spd_data[spd->reg_address];
 
@@ -470,7 +470,7 @@ static I2C_Slave *spd_i2c = &spd_i2c_s; /**< Handle of the SPD chip I2C slave de
 #define I2C_STATE_WAIT 8
 
 /** The I2C state machine */
-typedef struct
+struct I2C_SerDes
 {
     I2C_Slave *active_slave; /* Todo: multiple simultaneously active devices */
     int slave_was_accessed;
@@ -480,7 +480,7 @@ typedef struct
     int bitcount;
     int state;
     int oldpinstate;
-} I2C_SerDes;
+} ;
 
 static I2C_SerDes serdes_s;
 static I2C_SerDes *serdes = &serdes_s; /**< Handle of the I2C state machine */
@@ -574,11 +574,11 @@ void cmosi2cchange(int scl, int sda)
                     serdes->address = serdes->inbuf >> 1;
 
                     /* Detect which device is being talked to */
-                    if ((serdes->address == pcf8583->address) && (machine.i2c_devices & I2CBitField_PCF8583))
+                    if ((serdes->address == pcf8583->address) && (machine.i2c_devices & I2CDevice::PCF8583) == I2CDevice::PCF8583)
                     {
                         slave = pcf8583;
                     }
-                    else if ((serdes->address == spd_i2c->address) && (machine.i2c_devices & I2CBitField_SPD_DIMM0))
+                    else if ((serdes->address == spd_i2c->address) && (machine.i2c_devices & I2CDevice::SPD_DIMM0) == I2CDevice::SPD_DIMM0)
                     {
                         slave = spd_i2c;
                     }

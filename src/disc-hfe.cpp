@@ -1,14 +1,12 @@
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #include "disc-hfe.h"
 #include "disc-mfm-common.h"
 #include "disc.h"
 #include "rpcemu.h"
-
-static disc_funcs hfe_disc_funcs;
 
 static void hfe_writeback(int drive);
 
@@ -17,7 +15,7 @@ static void hfe_writeback(int drive);
 #define TRACK_ENCODING_ISOIBM_FM 0x02
 #define TRACK_ENCODING_EMU_FM 0x03
 
-typedef struct hfe_header_t
+struct hfe_header_t
 {
     char signature[8]; /*Should be HXCPICFE*/
     uint8_t revision;
@@ -35,15 +33,15 @@ typedef struct hfe_header_t
     uint8_t track0s0_encoding;
     uint8_t track0s1_altencoding;
     uint8_t track0s1_encoding;
-} hfe_header_t;
+};
 
-typedef struct hfe_track_t
+struct hfe_track_t
 {
     uint16_t offset;
     uint16_t track_len;
-} hfe_track_t;
+};
 
-typedef struct hfe_t
+struct hfe_t
 {
     hfe_header_t header;
     hfe_track_t *tracks;
@@ -51,11 +49,22 @@ typedef struct hfe_t
     FILE *f;
     int current_track;
     int write_prot;
-} hfe_t;
+};
 
 static hfe_t hfe[4];
 
 static int hfe_drive;
+
+static void hfe_close(int drive);
+static void hfe_format(int drive, int track, int side, int density);
+static void hfe_poll(void);
+static void hfe_readaddress(int drive, int track, int side, int density);
+static void hfe_readsector(int drive, int sector, int track, int side, int density);
+static void hfe_seek(int drive, int track);
+static void hfe_stop(void);
+static void hfe_writesector(int drive, int sector, int track, int side, int density);
+
+static disc_funcs hfe_disc_funcs = { .seek = hfe_seek, .readsector = hfe_readsector, .writesector = hfe_writesector, .readaddress = hfe_readaddress, .format = hfe_format, .stop = hfe_stop, .poll = hfe_poll, .close = hfe_close };
 
 static int hfe_load_header(hfe_t *hfe)
 {
@@ -89,9 +98,7 @@ static int hfe_load_header(hfe_t *hfe)
         return -1;
     }
 
-    //        rpclog("HFE: %i tracks, %i sides\n", header->nr_of_tracks, header->nr_of_sides);
-    //        rpclog("  track_list_offset: %i\n", header->track_list_offset);
-    hfe->tracks = malloc(header->nr_of_tracks * header->nr_of_sides * sizeof(hfe_track_t));
+    hfe->tracks = (hfe_track_t*) malloc(header->nr_of_tracks * header->nr_of_sides * sizeof(hfe_track_t));
     fseek(hfe->f, header->track_list_offset * 0x200, SEEK_SET);
     fread(hfe->tracks, header->nr_of_tracks * header->nr_of_sides * sizeof(hfe_track_t), 1, hfe->f);
 
@@ -100,7 +107,6 @@ static int hfe_load_header(hfe_t *hfe)
 
 void hfe_init(void)
 {
-    //        printf("hfe reset\n");
     memset(hfe, 0, sizeof(hfe));
 }
 
@@ -123,8 +129,6 @@ void hfe_load(int drive, const char *fn)
     hfe[drive].mfm.writeback = hfe_writeback;
 
     drive_funcs[drive] = &hfe_disc_funcs;
-    // rpclog("Loaded as hfe\n");
-
     drive_funcs[drive]->seek(drive, disc_get_current_track(drive));
 }
 
@@ -290,7 +294,6 @@ static void hfe_seek(int drive, int track)
         memset(mfm->track_data[1], 0, 65536);
         return;
     }
-    //        printf("Track start %i\n",track);
     if (track < 0)
     {
         track = 0;
@@ -302,16 +305,14 @@ static void hfe_seek(int drive, int track)
 
     hfe->current_track = track;
 
-    //        rpclog("hfe_seek: drive=%i track=%i\n", drive, track);
-    //        rpclog("  offset=%04x size=%04x\n", hfe[drive].tracks[track].offset, hfe[drive].tracks[track].track_len);
     fseek(hfe[drive].f, hfe[drive].tracks[track].offset * 0x200, SEEK_SET);
-    //        rpclog("  start=%06x\n", ftell(hfe[drive].f));
+
     for (c = 0; c < (hfe[drive].tracks[track].track_len / 2); c += 0x100)
     {
         fread(&mfm->track_data[0][c], 256, 1, hfe[drive].f);
         fread(&mfm->track_data[1][c], 256, 1, hfe[drive].f);
     }
-    //        rpclog("  end=%06x\n", ftell(hfe[drive].f));
+
     mfm->track_index[0] = 0;
     mfm->track_index[1] = 0;
     mfm->track_len[0] = (hfe[drive].tracks[track].track_len * 8) / 2;
@@ -326,11 +327,6 @@ static void hfe_seek(int drive, int track)
         mfm->track_len[0] *= 2;
         mfm->track_len[1] *= 2;
     }
-
-    //        rpclog(" SD side 0 Track %i Len %i Index %i\n", track, mfm->track_len[0][0], mfm->track_index[0][0]);
-    //        rpclog(" SD side 1 Track %i Len %i Index %i\n", track, mfm->track_len[1][0], mfm->track_index[1][0]);
-    //        rpclog(" DD side 0 Track %i Len %i Index %i\n", track, mfm->track_len[0], mfm->track_index[0]);
-    //        rpclog(" DD side 1 Track %i Len %i Index %i\n", track, mfm->track_len[1], mfm->track_index[1]);
 }
 
 static void hfe_writeback(int drive)
@@ -340,8 +336,6 @@ static void hfe_writeback(int drive)
     int track = hfe[drive].current_track;
     uint8_t track_data[2][65536];
     int c;
-
-    //        rpclog("hfe_writeback: drive=%i track=%i\n", drive, track);
 
     for (c = 0; c < 2; c++)
     {
@@ -357,7 +351,7 @@ static void hfe_writeback(int drive)
     }
 
     fseek(hfe[drive].f, hfe[drive].tracks[track].offset * 0x200, SEEK_SET);
-    //        rpclog(" at %06x\n", ftell(hfe[drive].f));
+
     for (c = 0; c < (hfe[drive].tracks[track].track_len / 2); c += 0x100)
     {
         fwrite(&track_data[0][c], 256, 1, hfe[drive].f);
@@ -398,5 +392,3 @@ static void hfe_poll()
 {
     mfm_common_poll(&hfe[hfe_drive].mfm);
 }
-
-static disc_funcs hfe_disc_funcs = { .seek = hfe_seek, .readsector = hfe_readsector, .writesector = hfe_writesector, .readaddress = hfe_readaddress, .poll = hfe_poll, .format = hfe_format, .stop = hfe_stop, .close = hfe_close };
