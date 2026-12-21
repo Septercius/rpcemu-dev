@@ -1,7 +1,7 @@
 #ifndef DISC_MFM_COMMON_H
 #define DISC_MFM_COMMON_H
 
-typedef struct mfm_t
+struct mfm_t
 {
     uint8_t track_data[2][65536]; /*[side][byte]*/
     int track_len[3];
@@ -26,7 +26,7 @@ typedef struct mfm_t
 
     int write_protected;
     void (*writeback)(int drive);
-} mfm_t;
+};
 
 extern void mfm_init(void);
 extern void mfm_common_poll(mfm_t *mfm);

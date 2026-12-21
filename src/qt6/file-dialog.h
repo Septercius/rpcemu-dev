@@ -27,13 +27,13 @@ public:
     
 protected:
     
-    typedef struct
+    struct FilterEntry
     {
         bool isDefault;
         QString extension;
         QString narrative;
         QString tag;
-    } FilterEntry;
+    };
     
     void getSelectedFilterEntry(FilterEntry &entry) const;
     

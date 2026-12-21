@@ -272,11 +272,11 @@ void config_load(Config *config)
     ba = sText.toUtf8();
     p = ba.data();
     
-    model = models_find_type(p, Model_RPCARM710);
+    model = models_find_type(p, Model::RPCARM710);
     rpcemu_model_changed(model);
     
     // Set main memory.
-    if ((machine.memory_flags & MemoryFlags_RAMFixed) != 0)
+    if ((machine.memory_flags & MemoryFlags::RAMFixed) == MemoryFlags::RAMFixed)
     {
         // Fixed main memory.
         config->mem_size = machine.ram_fixed_size;
@@ -308,12 +308,12 @@ void config_load(Config *config)
     }
 
     // Set video memory.
-    if ((machine.memory_flags & MemoryFlags_VRAMNone) != 0)
+    if ((machine.memory_flags & MemoryFlags::VRAMNone) == MemoryFlags::VRAMNone)
     {
         // No VRAM.
         config->vram_size = 0;
     }
-    else if ((machine.memory_flags & MemoryFlags_VRAMFixed) != 0)
+    else if ((machine.memory_flags & MemoryFlags::VRAMFixed) == MemoryFlags::VRAMFixed)
     {
         // Fixed VRAM.
         config->vram_size = machine.vram_fixed_size;
@@ -353,25 +353,25 @@ void config_load(Config *config)
     sText = settings.value("network_type", "off").toString();
     if (!QString::compare(sText, "off", Qt::CaseInsensitive))
     {
-        config->network_type = NetworkType_Off;
+        config->network_type = NetworkType::Off;
     }
     else if (!QString::compare(sText, "nat", Qt::CaseInsensitive))
     {
-        config->network_type = NetworkType_NAT;
+        config->network_type = NetworkType::NAT;
     }
     else if (!QString::compare(sText, "iptunnelling", Qt::CaseInsensitive))
     {
-        config->network_type = NetworkType_IPTunnelling;
+        config->network_type = NetworkType::IPTunnelling;
     }
     else if (!QString::compare(sText, "ethernetbridging", Qt::CaseInsensitive))
     {
-        config->network_type = NetworkType_EthernetBridging;
+        config->network_type = NetworkType::EthernetBridging;
     }
     else
     {
         QByteArray ba = sText.toUtf8();
         rpclog("Unknown network_type '%s', defaulting to off\n", ba.data());
-        config->network_type = NetworkType_Off;
+        config->network_type = NetworkType::Off;
     }
 
     config->username = config_get_string(settings, "username", "");
@@ -436,19 +436,19 @@ void config_save(Config *config)
 
     switch (config->network_type)
     {
-        case NetworkType_Off:
+        case NetworkType::Off:
             config_set_string(settings, "network_type", "off");
             break;
 
-        case NetworkType_NAT:
+        case NetworkType::NAT:
             config_set_string(settings, "network_type", "nat");
             break;
 
-        case NetworkType_EthernetBridging:
+        case NetworkType::EthernetBridging:
             config_set_string(settings, "network_type", "ethernetbridging");
             break;
 
-        case NetworkType_IPTunnelling:
+        case NetworkType::IPTunnelling:
             config_set_string(settings, "network_type", "iptunnelling");
             break;
     }

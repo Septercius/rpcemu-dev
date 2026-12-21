@@ -21,20 +21,9 @@
 #ifndef KEYBOARD_MACOSX_H
 #define KEYBOARD_MACOSX_H
 
-#include <stdint.h>
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 extern void keyboard_handle_modifier_keys(unsigned long mask);
 extern void keyboard_reset_modifiers(int sendReleaseEvent);
 extern void keyboard_configure_layout(const char *layoutName);
 extern int keyboard_check_special_keys();
-
-#ifdef __cplusplus
-}
-#endif /* __cplusplus */
 
 #endif

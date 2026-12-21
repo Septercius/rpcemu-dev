@@ -18,8 +18,8 @@
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-#include <assert.h>
-#include <stdint.h>
+#include <cassert>
+#include <cstdint>
 
 #include <iostream>
 
@@ -32,21 +32,11 @@
 #include "plt-sound.h"
 #include "rpcemu.h"
 
-/* All these functions need to be callable from sound.c */
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 void plt_sound_init(uint32_t bufferlen);
 void plt_sound_restart(void);
 void plt_sound_pause(void);
 int32_t plt_sound_buffer_free(void);
 void plt_sound_buffer_play(uint32_t samplerate, const char *buffer, uint32_t length);
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 
 AudioOut *audio_out; /**< Our class used to hold QT sound variables */
 

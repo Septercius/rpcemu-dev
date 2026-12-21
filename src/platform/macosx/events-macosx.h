@@ -21,27 +21,18 @@
 #ifndef EVENTS_MACOSX_H
 #define EVENTS_MACOSX_H
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
-typedef enum
+enum NativeEventType
 {
     nativeEventTypeModifiersChanged = 1
-} NativeEventType;
+};
 
-typedef struct
+struct NativeEvent
 {
     bool processed;
     int eventType;
     unsigned long modifierMask;
-} NativeEvent;
+};
 
 extern NativeEvent *handle_native_event(void *message);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

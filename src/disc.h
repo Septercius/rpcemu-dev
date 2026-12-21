@@ -1,7 +1,7 @@
 #ifndef DISC_H
 #define DISC_H
 
-typedef struct
+struct disc_funcs
 {
     void (*seek)(int drive, int track);
     void (*readsector)(int drive, int sector, int track, int side, int density);
@@ -11,7 +11,7 @@ typedef struct
     void (*stop)();
     void (*poll)();
     void (*close)(int drive);
-} disc_funcs;
+};
 
 extern disc_funcs *drive_funcs[2];
 

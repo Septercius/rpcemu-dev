@@ -21,11 +21,6 @@
 #ifndef SOUND_H
 #define SOUND_H
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 extern void sound_init(void);
 
 extern void sound_restart(void);
@@ -45,9 +40,5 @@ extern void plt_sound_restart(void);
 extern void plt_sound_pause(void);
 extern int32_t plt_sound_buffer_free(void);
 extern void plt_sound_buffer_play(uint32_t samplerate, const char *buffer, uint32_t length);
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 
 #endif

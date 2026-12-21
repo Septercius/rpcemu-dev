@@ -21,12 +21,7 @@
 #ifndef KEYBOARD_H
 #define KEYBOARD_H
 
-#include <stdint.h>
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
+#include <cstdint>
 
 extern void keyboard_reset(void);
 extern void keyboard_callback_rpcemu(void);
@@ -61,9 +56,5 @@ extern void mouse_hack_get_pos(int *x, int *y);
 extern int kcallback;
 extern int mcallback;
 extern int mouse_b;
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 
 #endif //__KEYBOARD__

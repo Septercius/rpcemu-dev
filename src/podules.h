@@ -21,9 +21,9 @@
 #ifndef PODULES_H
 #define PODULES_H
 
-#include <stdint.h>
+#include <cstdint>
 
-typedef enum
+enum PoduleIoType
 {
     /// Access is in IOC space
     PODULE_IO_TYPE_IOC = 0,
@@ -31,7 +31,7 @@ typedef enum
     PODULE_IO_TYPE_MEMC,
     /// Access is in EASI space (not Archimedes)
     PODULE_IO_TYPE_EASI,
-} PoduleIoType;
+} ;
 
 void podules_write32(int num, PoduleIoType io_type, uint32_t addr, uint32_t val);
 void podules_write16(int num, PoduleIoType io_type, uint32_t addr, uint16_t val);
@@ -40,7 +40,7 @@ uint32_t podules_read32(int num, PoduleIoType io_type, uint32_t addr);
 uint16_t podules_read16(int num, PoduleIoType io_type, uint32_t addr);
 uint8_t podules_read8(int num, PoduleIoType io_type, uint32_t addr);
 
-typedef struct podule
+struct podule
 {
     void (*writeb)(struct podule *p, PoduleIoType io_type, uint32_t addr, uint8_t val);
     void (*writew)(struct podule *p, PoduleIoType io_type, uint32_t addr, uint16_t val);
@@ -53,7 +53,7 @@ typedef struct podule
     int irq;
     int fiq;
     int msectimer;
-} podule;
+};
 
 void podule_fiq_raise(podule *p);
 void podule_fiq_lower(podule *p);

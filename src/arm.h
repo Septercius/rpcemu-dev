@@ -23,7 +23,7 @@
 
 #include "rpcemu.h"
 
-typedef struct
+struct ARMState
 {
     uint32_t reg[17];
     uint32_t mode;
@@ -45,7 +45,7 @@ typedef struct
     uint8_t abort_base_restored;
     uint8_t stm_writeback_at_end;
     uint8_t arch_v4;
-} ARMState;
+};
 
 typedef int (*OpFn)(uint32_t opcode);
 

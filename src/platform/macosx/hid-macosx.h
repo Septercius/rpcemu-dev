@@ -21,15 +21,6 @@
 #ifndef HID_MACOSX_H
 #define HID_MACOSX_H
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
 extern void init_hid_manager(void);
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif

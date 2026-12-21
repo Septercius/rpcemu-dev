@@ -127,7 +127,7 @@ NetworkDialog::dialog_accepted()
 {
 	QByteArray ba_bridgename, ba_ipaddress;
 	char *bridgename, *ipaddress;
-	NetworkType network_type = NetworkType_Off;
+	NetworkType network_type = NetworkType::Off;
 
 	// Take a copy of the existing config
 	Config new_config;
@@ -135,13 +135,13 @@ NetworkDialog::dialog_accepted()
 
 	// Fill in the choices from the dialog box
 	if (net_off->isChecked()) {
-		network_type = NetworkType_Off;
+		network_type = NetworkType::Off;
 	} else if (net_nat->isChecked()) {
-		network_type = NetworkType_NAT;
+		network_type = NetworkType::NAT;
 	} else if (net_bridging->isChecked()) {
-		network_type = NetworkType_EthernetBridging;
+		network_type = NetworkType::EthernetBridging;
 	} else if (net_tunnelling->isChecked()) {
-		network_type = NetworkType_IPTunnelling;
+		network_type = NetworkType::IPTunnelling;
 	}
 
 	new_config.network_type = network_type;
@@ -210,16 +210,16 @@ NetworkDialog::applyConfig()
 	net_bridging->setChecked(false);
 	net_tunnelling->setChecked(false);
 	switch (config_copy->network_type) {
-	case NetworkType_Off:
+        case NetworkType::Off:
 		net_off->setChecked(true);
 		break;
-	case NetworkType_NAT:
+        case NetworkType::NAT:
 		net_nat->setChecked(true);
 		break;
-	case NetworkType_EthernetBridging:
+        case NetworkType::EthernetBridging:
 		net_bridging->setChecked(true);
 		break;
-	case NetworkType_IPTunnelling:
+        case NetworkType::IPTunnelling:
 		net_tunnelling->setChecked(true);
 		break;
 	}

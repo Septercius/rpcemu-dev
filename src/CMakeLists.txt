@@ -37,7 +37,9 @@ set(COMMON_HEADERS
 	disc-hfe.h
 	disc-mfm-common.h
 	disc.h
+	enum-operators.h
 	fdc.h
+	i8042.h
 	ide.h
 	iomd.h
 	keyboard.h
@@ -66,29 +68,29 @@ set(COMMON_HEADERS
 
 # Set source files common to all builds.
 set(COMMON_SOURCES 
-	arm-common.c
-	cdrom-iso.c
-	cmos.c
-	cp15.c
-	disc.c
-	disc-adf.c
-	disc-hfe.c
-	disc-mfm-common.c
-	fdc.c
-	fpa.c
-	i8042.c
-	ide.c
-	iomd.c
-	keyboard.c
-	mem.c
-	models.c
-	podulerom.c
-	podules.c
-	romload.c
-	rpcemu.c
-	sound.c
-	superio.c
-	vidc20.c
+	arm-common.cpp
+	cdrom-iso.cpp
+	cmos.cpp
+	cp15.cpp
+	disc.cpp
+	disc-adf.cpp
+	disc-hfe.cpp
+	disc-mfm-common.cpp
+	fdc.cpp
+	fpa.cpp
+	i8042.cpp
+	ide.cpp
+	iomd.cpp
+	keyboard.cpp
+	mem.cpp
+	models.cpp
+	podulerom.cpp
+	podules.cpp
+	romload.cpp
+	rpcemu.cpp
+	sound.cpp
+	superio.cpp
+	vidc20.cpp
 	qt6/about-dialog.cpp
 	qt6/configure-dialog.cpp
 	qt6/file-dialog.cpp
@@ -124,7 +126,7 @@ set(HOSTFS_HEADERS
 
 # Set common sources for HostFS.
 set(HOSTFS_SOURCES
-	filesystem/hostfs-standard.c
+	filesystem/hostfs-standard.cpp
 )
 
 # Set interpreter-specific header files.
@@ -134,8 +136,8 @@ set(INTERPRETER_HEADERS
 
 # Set interpreter-specific source files.
 set(INTERPRETER_SOURCES
-	arm.c
-	codegen-null.c
+	arm.cpp
+	codegen-null.cpp
 )
 
 # Set Linux-specific header files for standard HostFS.
@@ -145,7 +147,7 @@ set(LINUX_HOSTFS_HEADERS
 
 # Set Linux-specific source files for standard HostFS.
 set(LINUX_HOSTFS_SOURCES
-	platform/linux/hostfs-linux.c
+	platform/linux/hostfs-linux.cpp
 )
 
 # Set Linux-specific header files for multiple-drive HostFS.
@@ -155,42 +157,48 @@ set(LINUX_MULTI_HOSTFS_HEADERS
 
 # Set Linux-specific source files for multiple-drive HostFS.
 set(LINUX_MULTI_HOSTFS_SOURCES
-	platform/linux/hostfs-multi-linux.c
+	platform/linux/hostfs-multi-linux.cpp
 )
 
 # Set Linux sources for networking.
 set(LINUX_NETWORK_SOURCES
-	platform/linux/network-linux.c
+	platform/linux/network-linux.cpp
 )
 
 # Set 32-bit recompiler headers for Linux.
 set(LINUX_RECOMPILER_HEADERS_32
+	arm-common.h
 	arm-dynarec.h
 	codegen-x86.h
+	codegen-x86-common.h
 )
 
 # Set 32-bit recompiler sources for Linux.
 set(LINUX_RECOMPILER_SOURCES_32
-	arm-dynarec.c
-	codegen-x86.c
+	arm-common.cpp
+	arm-dynarec.cpp
+	codegen-x86.cpp
 )
 
 # Set 64-bit recompiler headers for Linux.
 set(LINUX_RECOMPILER_HEADERS_64
+	arm-common.h
 	arm-dynarec.h
 	codegen-amd64.h
+	codegen-x86-common.h
 )
 
 # Set 64-bit recompiler sources for Linux.
 set(LINUX_RECOMPILER_SOURCES_64
-	arm-dynarec.c
-	codegen-amd64.c
+	arm-common.cpp
+	arm-dynarec.cpp
+	codegen-amd64.cpp
 )
 
 # Set Linux-specific source files.
 set(LINUX_SOURCES
-	platform/linux/cdrom-linuxioctl.c
-	platform/linux/keyboard-linux.c
+	platform/linux/cdrom-linuxioctl.cpp
+	platform/linux/keyboard-linux.cpp
 	platform/linux/platform-linux.cpp
 )
 
@@ -201,7 +209,7 @@ set(MACOS_HOSTFS_HEADERS
 
 # Set macOS-specific source files for standard HostFS.
 set(MACOS_HOSTFS_SOURCES
-	platform/macosx/hostfs-macosx.c
+	platform/macosx/hostfs-macosx.cpp
 )
 
 # Set macOS-specific header files for multiple-drive HostFS.
@@ -211,7 +219,7 @@ set(MACOS_MULTI_HOSTFS_HEADERS
 
 # Set macOS-specific source files for multiple-drive HostFS.
 set(MACOS_MULTI_HOSTFS_SOURCES
-	platform/macosx/hostfs-multi-macosx.c
+	platform/macosx/hostfs-multi-macosx.cpp
 )
 
 # Set macOS-specific header files.
@@ -226,29 +234,32 @@ set(MACOS_HEADERS
 
 # Set macOS-specific source files.
 set(MACOS_SOURCES
-	platform/macosx/events-macosx.m
-	platform/macosx/hid-macosx.m
+	platform/macosx/events-macosx.mm
+	platform/macosx/hid-macosx.mm
 	platform/macosx/platform-macosx.cpp
-	platform/macosx/preferences-macosx.m
-	platform/macosx/keyboard-macosx.c
+	platform/macosx/preferences-macosx.mm
+	platform/macosx/keyboard-macosx.cpp
 	qt6/choose-dialog.cpp
 )
 
 # Set macOS sources for networking.
 set(MACOS_NETWORK_SOURCES
-	platform/macosx/network-macosx.c
+	platform/macosx/network-macosx.cpp
 )
 
 # Set macOS headers for the recompiler.
 set(MACOS_RECOMPILER_HEADERS
+	arm-common.h
 	arm-dynarec.h
 	codegen-amd64.h
+	codegen-x86-common.h
 )
 
 # Set macOS sources for the recompiler.
 set(MACOS_RECOMPILER_SOURCES
-	arm-dynarec.c
-	codegen-amd64.c
+	arm-common.cpp
+	arm-dynarec.cpp
+	codegen-amd64.cpp
 )
 
 # Set multiple-drive HostFS headers.
@@ -259,7 +270,7 @@ set(MULTI_HOSTFS_HEADERS
 
 # Set multiple-drive HostFS sources.
 set(MULTI_HOSTFS_SOURCES
-	filesystem/hostfs-multi.c
+	filesystem/hostfs-multi.cpp
 	qt6/hostfs-dialog.cpp
 )
 
@@ -267,6 +278,7 @@ set(MULTI_HOSTFS_SOURCES
 set(NETWORK_HEADERS
 	network.h
 	network-nat.h
+	network-slirp.h
 	qt6/nat-edit-dialog.h
 	qt6/nat-list-dialog.h
 	qt6/network-dialog.h
@@ -274,8 +286,8 @@ set(NETWORK_HEADERS
 
 # Set common sources for networking.
 set(NETWORK_SOURCES
-	network.c
-	network-nat.c
+	network.cpp
+	network-nat.cpp
 	qt6/nat-edit-dialog.cpp
 	qt6/nat-list-dialog.cpp
 	qt6/network-dialog.cpp
@@ -303,6 +315,30 @@ set(PLATFORM_HEADERS
 
 # Set an empty variable for platform-specific sources.
 set(PLATFORM_SOURCES
+)
+
+# Set headers for SLIRP networking.
+set(SLIRP_HEADERS
+	slirp/bootp.h
+	slirp/cutils.h
+	slirp/debug.h
+	slirp/if.h
+	slirp/ip.h
+	slirp/ip_icmp.h
+	slirp/libslirp.h
+	slirp/main.h
+	slirp/mbuf.h
+	slirp/misc.h
+	slirp/sbuf.h
+	slirp/slirp.h
+	slirp/slirp_config.h
+	slirp/socket.h
+	slirp/tcp.h
+	slirp/tcp_timer.h
+	slirp/tcp_var.h
+	slirp/tcpip.h
+	slirp/tftp.h
+	slirp/udp.h
 )
 
 # Set sources for SLIRP networking.
@@ -333,7 +369,7 @@ set(WIN32_HOSTFS_HEADERS
 
 # Set Windows-specific source files for standard HostFS.
 set(WIN32_HOSTFS_SOURCES
-	platform/win/hostfs-win.c
+	platform/win/hostfs-win.cpp
 )
 
 # Set Windows-specific header files for multiple-drive HostFS.
@@ -343,29 +379,34 @@ set(WIN32_MULTI_HOSTFS_HEADERS
 
 # Set Windows-specific source files for multiple-drive HostFS.
 set(WIN32_MULTI_HOSTFS_SOURCES
-	platform/win/hostfs-multi-win.c
+	platform/win/hostfs-multi-win.cpp
 )
 
 # Set Windows-specific sources for networking.
 set(WIN32_NETWORK_SOURCES
-	platform/win/network-win.c
-	platform/win/tap-win32.c
+	platform/win/network-win.cpp
+	platform/win/tap-win32.cpp
 )
 
 # Set Windows-specific headers for the recompiler.
 set(WIN32_RECOMPILER_HEADERS
+	arm.h
+	arm-dynarec.h
 	codegen-x86.h
+	codegen-x86-common.h
 )
 
 # Set Windows-specific sources for the recompiler.
 set(WIN32_RECOMPILER_SOURCES
-	codegen-x86.c
+	arm-common.cpp
+	arm-dynarec.cpp
+	codegen-x86.cpp
 )
 
 # Set Windows-specific sources.
 set(WIN32_SOURCES
-	platform/win/cdrom-ioctl.c
-	platform/win/keyboard-win.c
+	platform/win/cdrom-ioctl.cpp
+	platform/win/keyboard-win.cpp
 	platform/win/platform-win.cpp
 )
 
@@ -388,7 +429,7 @@ endif()
 if (ENABLE_NETWORKING)
 	message(STATUS "Configuring network support")
 	
-	list(APPEND PLATFORM_HEADERS ${NETWORK_HEADERS})
+	list(APPEND PLATFORM_HEADERS ${NETWORK_HEADERS} ${SLIRP_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${NETWORK_SOURCES} ${SLIRP_SOURCES})
 	set_source_files_properties(${SLIRP_SOURCES} PROPERTIES COMPILE_FLAGS -Wno-pragma-pack)
 	
@@ -411,6 +452,7 @@ if (APPLE)
 	# Set platform-specific sources.
 	list(APPEND PLATFORM_HEADERS ${MACOS_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${MACOS_SOURCES})
+	list(APPEND PLATFORM_RECOMPILER_HEADERS ${MACOS_RECOMPILER_HEADERS})
 	list(APPEND PLATFORM_RECOMPILER_SOURCES ${MACOS_RECOMPILER_SOURCES})
 	
 	# Set the file to use for the bundle icons.
@@ -440,6 +482,9 @@ if (APPLE)
 	# If networking is configured, add the platform-specific network sources.
 	if (ENABLE_NETWORKING)
 		list(APPEND PLATFORM_SOURCES ${MACOS_NETWORK_SOURCES})
+
+		source_group("Header Files/Slirp" FILES ${SLIRP_HEADERS})
+                source_group("Source Files/Slirp" FILES ${SLIRP_SOURCES})
 	endif()
 
 	# Define the target executables.

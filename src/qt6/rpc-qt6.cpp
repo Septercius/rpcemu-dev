@@ -17,16 +17,15 @@
   along with this program; if not, write to the Free Software
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
-#include <assert.h>
-#include <errno.h>
-#include <signal.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <string.h>
+#include <cassert>
+#include <cerrno>
+#include <csignal>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <iostream>
 #include <pthread.h>
 #include <sys/types.h>
-
-#include <iostream>
 
 #include <QApplication>
 #include <QScreen>
@@ -52,26 +51,17 @@
 #include "keyboard-macosx.h"
 #endif /* RPCEMU_PLATFORM_MACOS */
 
-extern "C"
-{
 extern void podulerom_mouse_wheel_change(int dy);
-}
 
 #ifdef RPCEMU_PLATFORM_WIN32
 #include "cdrom-ioctl.h"
 
-extern "C"
-{
 extern int handle_sigio; /**< bool to indicate new network data is received  (windows only) */
 extern void sig_io(int sig);
-} /* extern "C" */
 #endif /* RPCEMU_PLATFORM_WIN32 */
 
 #ifdef RPCEMU_PLATFORM_LINUX
-extern "C"
-{
 extern void ioctl_init(void);
-} /* extern "C" */
 #endif /* RPCEMU_PLATFORM_LINUX */
 
 static MainWindow *pMainWin = NULL; ///< Reference to main GUI window
@@ -287,9 +277,6 @@ static void *vidcthreadrunner(void *threadid)
     return NULL;
 }
 
-extern "C"
-{
-
 /**
  * Called on program startup. Create a thread for copying video
  * data from VRAM into a video buffer
@@ -481,8 +468,6 @@ uint64_t rpcemu_nsec_timer_ticks(void)
 {
     return (uint64_t) emulator->get_elapsed_timer();
 }
-
-} // extern "C"
 
 /**
  * Program entry point
@@ -677,7 +662,7 @@ void Emulator::mainemuloop()
 
 #ifdef FEATURE_NETWORKING
         // If NAT networking, poll, but not too often
-        if (config.network_type == NetworkType_NAT)
+        if (config.network_type == NetworkType::NAT)
         {
             network_nat_rate++;
             if ((network_nat_rate & 0x3) == 0)
@@ -1174,11 +1159,6 @@ void Emulator::nat_rule_remove(PortForwardRule rule)
 }
 #endif
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 /**
  * On startup log specific details related to QT
  */
@@ -1198,7 +1178,3 @@ void rpcemu_log_platform(void)
         rpclog(" Colour depth: %d\n", screen->depth());
     }
 }
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */

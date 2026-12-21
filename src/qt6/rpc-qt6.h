@@ -20,7 +20,7 @@
 #ifndef RPC_QT6_H
 #define RPC_QT6_H
 
-#include <stdint.h>
+#include <cstdint>
 
 #include <QAtomicInt>
 #include <QKeyEvent>

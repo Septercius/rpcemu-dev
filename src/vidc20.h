@@ -21,11 +21,6 @@
 #ifndef VIDC20_H
 #define VIDC20_H
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif /* __cplusplus */
-
 /* VIDC modes that are too small are scaled up for host OS.
    Also handles stretching small rectangular pixel modes */
 #define VIDC_DOUBLE_NONE 0
@@ -51,9 +46,5 @@ extern int vidctrymutex(void);
 extern void vidcreleasemutex(void);
 
 extern uint8_t *dirtybuffer;
-
-#ifdef __cplusplus
-} /* extern "C" */
-#endif /* __cplusplus */
 
 #endif
