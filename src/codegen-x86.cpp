@@ -20,12 +20,13 @@
 
 // ESI is pointer to ARMState
 
-#include <assert.h>
-#include <stdint.h>
-#include <string.h>
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
 
-#include "arm-common.h"
 #include "arm.h"
+#include "arm-common.h"
 #include "codegen-x86.h"
 #include "mem.h"
 #include "rpcemu.h"
@@ -1310,7 +1311,7 @@ static void gen_arm_store_multiple(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_store_multiple);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_store_multiple);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);
@@ -1431,7 +1432,7 @@ static void gen_arm_store_multiple_s(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_store_multiple_s);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_store_multiple_s);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);
@@ -1533,7 +1534,7 @@ static void gen_arm_load_multiple(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_load_multiple);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_load_multiple);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);
@@ -1621,7 +1622,7 @@ static void gen_arm_load_multiple_s(uint32_t opcode, uint32_t offset)
     // Call helper function
     gen_x86_jump_here_long(jump_page_boundary_cross);
     gen_x86_jump_here_long(jump_tlb_miss);
-    gen_call_ldm_stm_helper(opcode, arm_load_multiple_s);
+    gen_call_ldm_stm_helper(opcode, (const void *) arm_load_multiple_s);
 
     // All done, continue here
     gen_x86_jump_here(jump_done);

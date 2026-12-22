@@ -56,8 +56,10 @@ extern void podulerom_mouse_wheel_change(int dy);
 #ifdef RPCEMU_PLATFORM_WIN32
 #include "cdrom-ioctl.h"
 
+#ifdef FEATURE_NETWORKING
 extern int handle_sigio; /**< bool to indicate new network data is received  (windows only) */
 extern void sig_io(int sig);
+#endif /* FEATURE_NETWORKING */
 #endif /* RPCEMU_PLATFORM_WIN32 */
 
 #ifdef RPCEMU_PLATFORM_LINUX
@@ -626,13 +628,13 @@ void Emulator::mainemuloop()
         execrpcemu();
 
         // Handle windows networking receiving data
-#ifdef RPCEMU_PLATFORM_WIN32
+#if defined (RPCEMU_PLATFORM_WIN32) && defined(FEATURE_NETWORKING)
         if (handle_sigio)
         {
             handle_sigio = 0;
             sig_io(1);
         }
-#endif /* RPCEMU_PLATFORM_WIN32 */
+#endif /* RPCEMU_PLATFORM_WIN32 && FEATURE_NETWORKING */
 
         const qint64 elapsed = elapsed_timer.nsecsElapsed();
 

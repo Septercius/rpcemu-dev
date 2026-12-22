@@ -20,15 +20,14 @@
 
 /* Win32 CD-ROM support via IOCTL */
 
+#include <windows.h>
+
 #include "cdrom-ioctl.h"
 #include "arm.h"
 #include "ide.h"
 #include "ntddcdrm.h"
 #include "rpcemu.h"
 #include <io.h>
-#include <windows.h>
-
-static ATAPI ioctl_atapi;
 
 static int ioctl_inited = 0;
 static char ioctl_path[8];
@@ -38,6 +37,23 @@ static CDROM_TOC toc;
 static int tocvalid = 0;
 
 #define MSFtoLBA(m, s, f) (((((m * 60) + s) * 75) + f) - 150)
+
+static void ioctl_close(void);
+static void ioctl_eject(void);
+static uint8_t ioctl_getcurrentsubchannel(uint8_t *b, int msf);
+static void ioctl_exit(void);
+static void ioctl_load(void);
+int ioctl_open(char d);
+static void ioctl_pause(void);
+static void ioctl_playaudio(uint32_t pos, uint32_t len);
+static void ioctl_readsector(uint8_t *b, int sector);
+static int ioctl_readtoc(unsigned char *b, unsigned char starttrack, int msf);
+static int ioctl_ready(void);
+static void ioctl_resume(void);
+static void ioctl_seek(uint32_t pos);
+static void ioctl_stop(void);
+
+static ATAPI ioctl_atapi = { ioctl_ready, ioctl_readtoc, ioctl_getcurrentsubchannel, ioctl_readsector, ioctl_playaudio, ioctl_seek, ioctl_load, ioctl_eject, ioctl_pause, ioctl_resume, ioctl_stop, ioctl_exit };
 
 static void ioctl_playaudio(uint32_t pos, uint32_t len)
 {
@@ -288,5 +304,3 @@ static void ioctl_exit(void)
     ioctl_inited = 0;
     tocvalid = 0;
 }
-
-static ATAPI ioctl_atapi = { ioctl_ready, ioctl_readtoc, ioctl_getcurrentsubchannel, ioctl_readsector, ioctl_playaudio, ioctl_seek, ioctl_load, ioctl_eject, ioctl_pause, ioctl_resume, ioctl_stop, ioctl_exit };

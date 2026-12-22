@@ -2,25 +2,23 @@
 #include <stdio.h>
 
 #undef UNICODE
-#include <Windows.h>
+#include <windows.h>
 
-#include "hostfs_internal.h"
+#include "hostfs-multi-win.h"
 #include "paths.h"
 #include "rpcemu.h"
 
-#define RISC_OS_TIME_EARLIEST 94354848000000000ull ///< Earliest time in RISC OS, in
-FILETIME units
-#define RISC_OS_TIME_LATEST 204306010777500000ull ///< Latest time in RISC OS, in
-    FILETIME units
+#define RISC_OS_TIME_EARLIEST 94354848000000000ull ///< Earliest time in RISC OS, in FILETIME units
+#define RISC_OS_TIME_LATEST 204306010777500000ull ///< Latest time in RISC OS, in FILETIME units
 
-    /**
-     * Convert ADFS time-stamped Load-Exec addresses to the equivalent Windows FILETIME.
-     *
-     * @param      load RISC OS load address (assumed to be time-stamped)
-     * @param      high RISC OS exec address (assumed to be time-stamped)
-     * @param[out] ft   Pointer to Windows FILETIME, filled in with equivalent time
-     */
-    static void adfs_time_to_filetime(uint32_t load, uint32_t exec, FILETIME *ft)
+/**
+ * Convert ADFS time-stamped Load-Exec addresses to the equivalent Windows FILETIME.
+ *
+ * @param      load RISC OS load address (assumed to be time-stamped)
+ * @param      high RISC OS exec address (assumed to be time-stamped)
+ * @param[out] ft   Pointer to Windows FILETIME, filled in with equivalent time
+ */
+static void adfs_time_to_filetime(uint32_t load, uint32_t exec, FILETIME *ft)
 {
     uint32_t low = exec;
     uint32_t high = load & 0xff;
