@@ -1,7 +1,7 @@
 #ifndef MULTI_HOSTFS_WIN_H
 #define MULTI_HOSTFS_WIN_H
 
-#include <stdint.h>
+#include <cstdint>
 
 enum OBJECT_TYPE
 {

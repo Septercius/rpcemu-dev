@@ -124,11 +124,11 @@ static void config_hostfs_load(QSettings &settings, Config *config)
 
         if (drive->enabled)
         {
-            fprintf(stderr, "HostFS: '%s' mapped to drive %d, '%s' (boot option = %d)\n", drive->resolvedHostPath, drive->id, drive->driveName, drive->bootOption);
+            rpclog("HostFS: '%s' mapped to drive %d, '%s' (boot option = %d)\n", drive->resolvedHostPath, drive->id, drive->driveName, drive->bootOption);
         }
         else
         {
-            fprintf(stderr, "HostFS: drive %d disabled.\n", drive->id);
+            rpclog("HostFS: drive %d disabled.\n", drive->id);
         }
     }
 

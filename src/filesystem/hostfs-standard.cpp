@@ -47,7 +47,7 @@
 #elif defined(RPCEMU_PLATFORM_MACOS)
 #include "hostfs-macosx.h"
 #elif defined(RPCEMU_PLATFORM_WIN32)
-#include "hostfs-win32.h"
+#include "hostfs-win.h"
 #endif
 
 #define HOSTFS_PROTOCOL_VERSION 3
@@ -87,6 +87,7 @@ enum FILE_INFO_WORD
 
 enum FILECORE_ERROR
 {
+    FILECORE_ERROR_NONE = 0, 
     FILECORE_ERROR_BADRENAME = 0xb0,
     FILECORE_ERROR_DIRNOTEMPTY = 0xb4,
     FILECORE_ERROR_TOOMANYOPEN = 0xc0, /* Too many open files */
@@ -187,7 +188,7 @@ static void hostfs_ensure_buffer_size(size_t buffer_size_needed)
 {
     if (buffer_size_needed > buffer_size)
     {
-        buffer = realloc(buffer, buffer_size_needed);
+        buffer = (unsigned char *) realloc(buffer, buffer_size_needed);
         if (!buffer)
         {
             fprintf(stderr, "HostFS could not increase buffer size to %lu bytes\n", (unsigned long) buffer_size_needed);
@@ -414,13 +415,13 @@ static void path_construct(const char *old_path, const char *ro_path, char *new_
         /* Don't set for default filetype */
         if (filetype != DEFAULT_FILE_TYPE)
         {
-            sprintf(new_suffix, ",%03x", filetype);
+            snprintf(new_suffix, 4, ",%03x", filetype);
         }
     }
     else
     {
         /* File has load and exec addresses */
-        sprintf(new_suffix, ",%x-%x", load, exec);
+        snprintf(new_suffix, 50, ",%x-%x", load, exec);
     }
 }
 
@@ -755,7 +756,7 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
             /* This component of the path is invalid */
             /* Return what we have of the host_pathname */
 
-            return 0;
+            return FILECORE_ERROR_NONE;
         }
 
         /* Append Host's name for this component to the working Host path */
@@ -763,7 +764,7 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
         strcat(host_pathname, host_name);
     }
 
-    return 0;
+    return FILECORE_ERROR_NONE;
 }
 
 /* Search through the open_file[] array, and allocate an index.
@@ -1643,8 +1644,8 @@ static void hostfs_func_8_rename(ARMul_State *state)
  */
 static int hostfs_directory_entry_compare(const void *e1, const void *e2)
 {
-    const cache_directory_entry *entry1 = e1;
-    const cache_directory_entry *entry2 = e2;
+    const cache_directory_entry *entry1 = (const cache_directory_entry *) e1;
+    const cache_directory_entry *entry2 = (const cache_directory_entry *) e2;
     const char *name1 = cache_names + entry1->name_offset;
     const char *name2 = cache_names + entry2->name_offset;
 
@@ -1672,11 +1673,11 @@ static void hostfs_cache_dir(const char *directory_name)
     /* Allocate memory initially */
     if (!cache_entries)
     {
-        cache_entries = malloc(cache_entries_capacity * sizeof(cache_directory_entry));
+        cache_entries = (cache_directory_entry *) malloc(cache_entries_capacity * sizeof(cache_directory_entry));
     }
     if (!cache_names)
     {
-        cache_names = malloc(cache_names_capacity);
+        cache_names = (char *) malloc(cache_names_capacity);
     }
     if ((!cache_entries) || (!cache_names))
     {
@@ -1722,7 +1723,7 @@ static void hostfs_cache_dir(const char *directory_name)
         if (string_space > (cache_names_capacity - name_ptr))
         {
             cache_names_capacity *= 2;
-            cache_names = realloc(cache_names, cache_names_capacity);
+            cache_names = (char *) realloc(cache_names, cache_names_capacity);
             if (!cache_names)
             {
                 fprintf(stderr, "hostfs_cache_dir(): Out of memory\n");
@@ -1742,7 +1743,7 @@ static void hostfs_cache_dir(const char *directory_name)
         if (entry_ptr == cache_entries_capacity)
         {
             cache_entries_capacity *= 2;
-            cache_entries = realloc(cache_entries, cache_entries_capacity * sizeof(cache_directory_entry));
+            cache_entries = (cache_directory_entry *) realloc(cache_entries, cache_entries_capacity * sizeof(cache_directory_entry));
             if (!cache_entries)
             {
                 fprintf(stderr, "hostfs_cache_dir(): Out of memory\n");

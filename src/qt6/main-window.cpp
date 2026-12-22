@@ -977,7 +977,7 @@ void MainWindow::create_actions()
     // Loop through each Windows drive letter and test to see if it's a CDROM
     for (char c = 'A'; c <= 'Z'; c++)
     {
-        sprintf(s, 32, "%c:\\", c);
+        snprintf(s, 32, "%c:\\", c);
         if (GetDriveTypeA(s) == DRIVE_CDROM)
         {
             QAction *new_action = new QAction(s, this);
@@ -1459,7 +1459,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 {
     if (terminating)
     {
-        return;
+        return false;
     }
 
     Q_UNUSED(result);
@@ -1483,11 +1483,11 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 
         if (msg->message == WM_SYSKEYDOWN)
         {
-            native_keypress_event(scan_code);
+            native_keypress_event(scan_code, 0);
         }
         else
         {
-            native_keyrelease_event(scan_code);
+            native_keyrelease_event(scan_code, 0);
         }
         return true;
     }
