@@ -81,10 +81,7 @@ class Emulator : public QObject
     void mouse_twobutton_signal();
     void config_updated_signal(Config *new_config, Model new_model);
     void show_fullscreen_message_off_signal();
-
-#ifdef FEATURE_MULTI_HOSTFS
     void hostfs_updated_signal(Config *new_config);
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
     void network_config_updated_signal(NetworkType network_type, QString bridgename, QString ipaddress);
@@ -135,10 +132,7 @@ class Emulator : public QObject
     void mouse_twobutton();
     void config_updated(Config *new_config, Model new_model);
     void show_fullscreen_message_off();
-
-#ifdef FEATURE_MULTI_HOSTFS
     void hostfs_updated(Config *new_config);
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
     void network_config_updated(NetworkType network_type, QString bridgename, QString ipaddress);

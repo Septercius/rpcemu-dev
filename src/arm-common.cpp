@@ -22,17 +22,12 @@
 
 #include <cstdint>
 
-#include "rpcemu.h"
 #include "arm.h"
 #include "arm-common.h"
+#include "hostfs.h"
 #include "keyboard.h"
 #include "mem.h"
-
-#ifdef FEATURE_MULTI_HOSTFS
-#include "hostfs-multi.h"
-#else
-#include "hostfs-standard.h"
-#endif
+#include "rpcemu.h"
 
 #ifdef FEATURE_NETWORKING
 #include "network.h"
@@ -713,23 +708,13 @@ int opSWI(uint32_t opcode)
         mouse_hack_osmouse();
         arm.reg[cpsr] &= ~VFLAG;
     }
-#ifdef FEATURE_MULTI_HOSTFS
     else if (swinum == ARCEM_SWI_HOSTFS || (swinum >= ARCEM_SWI_MULTI_HOSTFS_CHUNK_START && swinum <= ARCEM_SWI_MULTI_HOSTFS_CHUNK_END))
     {
         ARMul_State state;
         state.Reg = arm.reg;
 
-        multi_hostfs_swi_dispatch(swinum, &state);
+        hostfs_swi_dispatch(swinum, &state);
     }
-#else
-    else if (swinum == ARCEM_SWI_HOSTFS)
-    {
-        ARMul_State state;
-    
-        state.Reg = arm.reg;
-        hostfs(&state);
-    }
-#endif /* FEATURE_MULTI_HOSTFS */
 #ifdef FEATURE_NETWORKING
     else if (swinum == ARCEM_SWI_NETWORK)
     {

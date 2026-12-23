@@ -5,9 +5,11 @@
 #include <windows.h>
 
 #include "hostfs-win.h"
+#include "paths.h"
+#include "rpcemu.h"
 
 #define RISC_OS_TIME_EARLIEST 94354848000000000ull ///< Earliest time in RISC OS, in FILETIME units
-#define RISC_OS_TIME_LATEST 204306010777500000ull  ///< Latest time in RISC OS, in FILETIME units
+#define RISC_OS_TIME_LATEST 204306010777500000ull ///< Latest time in RISC OS, in FILETIME units
 
 /**
  * Convert ADFS time-stamped Load-Exec addresses to the equivalent Windows FILETIME.
@@ -119,7 +121,8 @@ static void hostfs_read_object_info_fallback(const char *host_pathname, risc_os_
 
     filetime_to_adfs_time(&info.ftLastWriteTime, &low, &high);
 
-    /* If the file has filetype and timestamp, additional values will need to be filled in later */
+    /* If the file has filetype and timestamp, additional values will need to be
+filled in later */
     object_info->load = high;
     object_info->exec = low;
 
@@ -150,7 +153,8 @@ void hostfs_read_object_info_platform(const char *host_pathname, risc_os_object_
         {
             case ERROR_ACCESS_DENIED:
             case ERROR_SHARING_VIOLATION:
-                /* Fallback to trying to read object information using FindFirstFile() */
+                /* Fallback to trying to read object information using
+    FindFirstFile() */
                 hostfs_read_object_info_fallback(host_pathname, object_info);
                 return;
 
@@ -175,6 +179,25 @@ void hostfs_read_object_info_platform(const char *host_pathname, risc_os_object_
     /* Close object */
     CloseHandle(handle);
 
+    if (hostfs_is_systemfile_platform(host_pathname))
+    {
+        // A system file.  Should it be shown?
+        if (!config.show_systemfiles)
+        {
+            object_info->type = OBJECT_TYPE_NOT_FOUND;
+            return;
+        }
+    }
+    else if (hostfs_is_dotfile_platform(host_pathname))
+    {
+        // A dot file.  Should it be shown?
+        if (!config.show_dotfiles)
+        {
+            object_info->type = OBJECT_TYPE_NOT_FOUND;
+            return;
+        }
+    }
+
     /* We were able to read about the object */
     if (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
     {
@@ -187,7 +210,8 @@ void hostfs_read_object_info_platform(const char *host_pathname, risc_os_object_
 
     filetime_to_adfs_time(&info.ftLastWriteTime, &low, &high);
 
-    /* If the file has filetype and timestamp, additional values will need to be filled in later */
+    /* If the file has filetype and timestamp, additional values will need to be
+filled in later */
     object_info->load = high;
     object_info->exec = low;
 
@@ -215,4 +239,36 @@ void hostfs_object_set_timestamp_platform(const char *host_path, uint32_t load, 
         SetFileTime(handle, NULL, &ft, &ft);
         CloseHandle(handle);
     }
+}
+
+/**
+ * Determines whether a file is a dot file.
+ *
+ * @param hostPath    Full path to object (file or dir) in host format
+ *
+ * @return            1 if the file is a dot file, otherwise 0.
+ */
+int hostfs_is_dotfile_platform(const char *hostPath)
+{
+    const char *fileName = path_get_filename(hostPath);
+    if (fileName[0] == '.')
+    {
+        return 1;
+    }
+
+    return 0;
+}
+
+/**
+ * Determines whether a file is a system file.
+ *
+ * @param hostPath    Full path to object (file or dir) in host format
+ *
+ * @return            1 if the file is a system file, otherwise 0.
+ */
+int hostfs_is_systemfile_platform(const char *hostPath)
+{
+    DWORD attributes = GetFileAttributes(hostPath);
+
+    return ((attributes & FILE_ATTRIBUTE_HIDDEN) != 0 || (attributes & FILE_ATTRIBUTE_SYSTEM) != 0);
 }

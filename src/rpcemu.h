@@ -39,13 +39,11 @@
 #define URL_MANUAL "http://www.marutan.net/rpcemu/manual/"
 #define URL_WEBSITE "http://www.marutan.net/rpcemu/"
 
-#ifdef FEATURE_MULTI_HOSTFS
 /* First HostFS drive. */
 #define HOSTFS_DRIVE_BASE 4
 
 /* Maximum number of HostFS drives. */
 #define HOSTFS_DRIVE_MAX 4
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #if !defined(_DEBUG) && !defined(NDEBUG)
 #define NDEBUG
@@ -76,8 +74,6 @@ __declspec(dllimport) void __stdcall Sleep(unsigned long dwMilliseconds);
   bugs*/
 #define mousehack (config.mousehackon)
 
-#ifdef FEATURE_MULTI_HOSTFS
-
 /** A drive configuration for HostFS. */
 struct HostFSDrive
 {
@@ -88,7 +84,6 @@ struct HostFSDrive
     char *hostPath;
     char *resolvedHostPath;
 } ;
-#endif /* FEATURE_MULTI_HOSTFS */
 
 /** The user's configuration of the emulator */
 struct Config
@@ -116,7 +111,6 @@ struct Config
     char *last_floppy_directory;
     char *last_screenshot_directory;
 
-#ifdef FEATURE_MULTI_HOSTFS
     int confirm_quit;
     int confirm_reset;
 
@@ -124,7 +118,6 @@ struct Config
     int show_systemfiles;
 
     HostFSDrive hostfs_drive[HOSTFS_DRIVE_MAX];
-#endif /* FEATURE_MULTI_HOSTFS */
 };
 
 extern Config config;
@@ -180,10 +173,8 @@ extern void rpcemu_config_apply_new_settings(Config *new_config, Model new_model
 
 extern void rpcemu_log_information();
 
-#ifdef FEATURE_MULTI_HOSTFS
 extern int rpcemu_hostfs_is_reset_required(const Config *new_config);
 extern void rpcemu_config_apply_new_hostfs(Config *new_config);
-#endif /* FEATURE_MULTI_HOSTFS */
 
 /* rpc-qt6.cpp */
 extern void rpcemu_video_update(const uint32_t *buffer, int xsize, int ysize, int yl, int yh, int double_size, int host_xsize, int host_ysize);
@@ -238,10 +229,6 @@ void unimplemented_null(const char *section, const char *format, ...) __attribut
 /* Acknowledge and prevent -Wunused-parameter warnings on functions
  * where the parameter is part of more generic API */
 #define NOT_USED(arg) (void) arg
-
-/*FPA*/
-extern void resetfpa(void);
-extern void fpaopcode(uint32_t opcode);
 
 /* settings.cpp */
 extern void config_load(Config *config);

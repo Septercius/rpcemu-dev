@@ -1681,13 +1681,6 @@ static int opBL(uint32_t opcode)
 
 static int opcopro(uint32_t opcode)
 {
-#ifdef FPA
-    if ((opcode & 0xf00) == 0x100 || (opcode & 0xf00) == 0x200)
-    {
-        fpaopcode(opcode);
-        return 0;
-    }
-#endif
     NOT_USED(opcode);
 
     arm_exception_undefined();
@@ -1696,13 +1689,6 @@ static int opcopro(uint32_t opcode)
 
 static int opMCR(uint32_t opcode)
 {
-#ifdef FPA
-    if ((opcode & 0xf00) == 0x100)
-    {
-        fpaopcode(opcode);
-        return 0;
-    }
-#endif
     if ((opcode & 0xf10) == 0xf10 && ARM_MODE_PRIV(arm.mode))
     {
         cp15_write(opcode, arm.reg[RD]);
@@ -1716,13 +1702,6 @@ static int opMCR(uint32_t opcode)
 
 static int opMRC(uint32_t opcode)
 {
-#ifdef FPA
-    if ((opcode & 0xf00) == 0x100)
-    {
-        fpaopcode(opcode);
-        return 0;
-    }
-#endif
     if ((opcode & 0xf10) == 0xf10 && ARM_MODE_PRIV(arm.mode))
     {
         if (RD == 15)

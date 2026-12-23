@@ -18,11 +18,6 @@
   Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-/*Preliminary FPA emulation. This works to an extent - !Draw works with it, !SICK
-  seems to (FPA Whetstone scores are around 100x without), but !AMPlayer doesn't
-  work, and GCC stuff tends to crash.*/
-// #define FPA
-
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -2255,13 +2250,6 @@ int arm_exec(void)
                 case 0xdd:
                 case 0xde:
                 case 0xdf:
-#ifdef FPA
-                    if ((opcode & 0xf00) == 0x100 || (opcode & 0xf00) == 0x200)
-                    {
-                        fpaopcode(opcode);
-                        break;
-                    }
-#endif
                     arm_exception_undefined();
                     break;
 
@@ -2273,13 +2261,6 @@ int arm_exec(void)
                 case 0xea:
                 case 0xec:
                 case 0xee:
-#ifdef FPA
-                    if ((opcode & 0xf00) == 0x100)
-                    {
-                        fpaopcode(opcode);
-                        break;
-                    }
-#endif
                     if ((opcode & 0xf10) == 0xf10 && ARM_MODE_PRIV(arm.mode))
                     {
                         cp15_write(opcode, arm.reg[RD]);
@@ -2298,13 +2279,6 @@ int arm_exec(void)
                 case 0xeb:
                 case 0xed:
                 case 0xef:
-#ifdef FPA
-                    if ((opcode & 0xf00) == 0x100)
-                    {
-                        fpaopcode(opcode);
-                        break;
-                    }
-#endif
                     if ((opcode & 0xf10) == 0xf10 && ARM_MODE_PRIV(arm.mode))
                     {
                         if (RD == 15)

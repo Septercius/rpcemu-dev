@@ -41,6 +41,7 @@
 #include "disc-mfm-common.h"
 #include "disc.h"
 #include "fdc.h"
+#include "hostfs.h"
 #include "i8042.h"
 #include "ide.h"
 #include "iomd.h"
@@ -59,12 +60,6 @@
 #ifdef RPCEMU_PLATFORM_MACOS
 #include "preferences-macosx.h"
 #endif /* RPCEMU_PLATFORM_MACOS */
-
-#ifdef FEATURE_MULTI_HOSTFS
-#include "hostfs-multi.h"
-#else
-#include "hostfs-standard.h"
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
 #include "network.h"
@@ -89,14 +84,11 @@ Config config = { 0,        /* mem_size */
     0,                      /* cpu_idle */
     1,                      /* show_fullscreen_message */
     NULL,                   /* network_capture */
-
-#ifdef FEATURE_MULTI_HOSTFS
     0, /* confirm_quit */
     0, /* confirm_reset */
     0, /* show_dotfiles */
     0, /* show_systemfiles */
     .hostfs_drive = { { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL } }
-#endif /* FEATURE_MULTI_HOSTFS */
 };
 
 /* Performance measuring variables */
@@ -205,12 +197,7 @@ void resetrpc(void)
     cmos_reset();
     podules_reset();
     podulerom_reset(); // must be called after podules_reset()
-
-#ifdef FEATURE_MULTI_HOSTFS
-    multi_hostfs_reset();
-#else
     hostfs_reset();
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
     network_reset();
@@ -296,9 +283,6 @@ void rpcemu_log_information(void)
  */
 void rpcemu_start(void)
 {
-#ifndef FEATURE_MULTI_HOSTFS
-    hostfs_init();
-#endif /* FEATURE_MULTI_HOSTFS */
     mem_init();
     cp15_init();
     arm_init();
@@ -597,7 +581,6 @@ int rpcemu_config_is_reset_required(const Config *new_config, Model new_model)
     return needs_reset;
 }
 
-#ifdef FEATURE_MULTI_HOSTFS
 /**
  * Tests whether the changes in HostFS configuration would require an emulated
  * machine reset.
@@ -648,7 +631,6 @@ int rpcemu_hostfs_is_reset_required(const Config *new_config)
 
     return shouldReset;
 }
-#endif /* FEATURE_MULTI_HOSTFS */
 
 /**
  * Apply a new configuration and reset the emulator is required
@@ -728,7 +710,6 @@ void rpcemu_config_apply_new_settings(Config *new_config, Model new_model)
     }
 }
 
-#ifdef FEATURE_MULTI_HOSTFS
 /* Apply a new HostFS configuration and reset the emulator if required.
  * @thread emulator
  * @param new_config the new configuration
@@ -781,7 +762,6 @@ void rpcemu_config_apply_new_hostfs(Config *new_config)
         resetrpc();
     }
 }
-#endif /* FEATURE_MULTI_HOSTFS */
 
 /**
  * Add a forwarding rule to the NAT
