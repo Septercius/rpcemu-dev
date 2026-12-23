@@ -9,9 +9,6 @@ rpcemu_detect_languages()
 
 project(rpcemu VERSION 0.9.5 LANGUAGES ${REQUIRED_LANGUAGES})
 
-# Ensure that QT6 is available.
-# rpcemu_qt_locate()
-
 # Configure QT dependencies.
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Multimedia Widgets)
 
@@ -39,6 +36,7 @@ set(COMMON_HEADERS
 	disc.h
 	enum-operators.h
 	fdc.h
+	hostfs.h
 	i8042.h
 	ide.h
 	iomd.h
@@ -57,6 +55,7 @@ set(COMMON_HEADERS
 	qt6/configure-dialog.h
 	qt6/file-dialog.h
 	qt6/folder-edit.h
+	qt6/hostfs-dialog.h
 	qt6/main-display.h
 	qt6/main-window.h
 	qt6/open-file-dialog.h
@@ -77,7 +76,7 @@ set(COMMON_SOURCES
 	disc-hfe.cpp
 	disc-mfm-common.cpp
 	fdc.cpp
-	fpa.cpp
+	hostfs.cpp
 	i8042.cpp
 	ide.cpp
 	iomd.cpp
@@ -95,6 +94,7 @@ set(COMMON_SOURCES
 	qt6/configure-dialog.cpp
 	qt6/file-dialog.cpp
 	qt6/folder-edit.cpp
+	qt6/hostfs-dialog.cpp
 	qt6/main-display.cpp
 	qt6/main-window.cpp
 	qt6/open-file-dialog.cpp
@@ -119,16 +119,6 @@ set(FILESYSTEM_HEADERS
 set(FILESYSTEM_SOURCES
 )
 
-# Set common headers for HostFS.
-set(HOSTFS_HEADERS
-	filesystem/hostfs-standard.h
-)
-
-# Set common sources for HostFS.
-set(HOSTFS_SOURCES
-	filesystem/hostfs-standard.cpp
-)
-
 # Set interpreter-specific header files.
 set(INTERPRETER_HEADERS
 	arm.h
@@ -140,24 +130,14 @@ set(INTERPRETER_SOURCES
 	codegen-null.cpp
 )
 
-# Set Linux-specific header files for standard HostFS.
+# Set Linux-specific header files for HostFS.
 set(LINUX_HOSTFS_HEADERS
 	platform/linux/hostfs-linux.h
 )
 
-# Set Linux-specific source files for standard HostFS.
+# Set Linux-specific source files for HostFS.
 set(LINUX_HOSTFS_SOURCES
 	platform/linux/hostfs-linux.cpp
-)
-
-# Set Linux-specific header files for multiple-drive HostFS.
-set(LINUX_MULTI_HOSTFS_HEADERS
-	platform/linux/hostfs-multi-linux.h
-)
-
-# Set Linux-specific source files for multiple-drive HostFS.
-set(LINUX_MULTI_HOSTFS_SOURCES
-	platform/linux/hostfs-multi-linux.cpp
 )
 
 # Set Linux sources for networking.
@@ -212,16 +192,6 @@ set(MACOS_HOSTFS_SOURCES
 	platform/macosx/hostfs-macosx.cpp
 )
 
-# Set macOS-specific header files for multiple-drive HostFS.
-set(MACOS_MULTI_HOSTFS_HEADERS
-	platform/macosx/hostfs-multi-macosx.h
-)
-
-# Set macOS-specific source files for multiple-drive HostFS.
-set(MACOS_MULTI_HOSTFS_SOURCES
-	platform/macosx/hostfs-multi-macosx.cpp
-)
-
 # Set macOS-specific header files.
 set(MACOS_HEADERS
 	platform/macosx/events-macosx.h
@@ -260,18 +230,6 @@ set(MACOS_RECOMPILER_SOURCES
 	arm-common.cpp
 	arm-dynarec.cpp
 	codegen-amd64.cpp
-)
-
-# Set multiple-drive HostFS headers.
-set(MULTI_HOSTFS_HEADERS
-	filesystem/hostfs-multi.h
-	qt6/hostfs-dialog.h
-)
-
-# Set multiple-drive HostFS sources.
-set(MULTI_HOSTFS_SOURCES
-	filesystem/hostfs-multi.cpp
-	qt6/hostfs-dialog.cpp
 )
 
 # Set common headers for networking.
@@ -372,16 +330,6 @@ set(WIN32_HOSTFS_SOURCES
 	platform/win/hostfs-win.cpp
 )
 
-# Set Windows-specific header files for multiple-drive HostFS.
-set(WIN32_MULTI_HOSTFS_HEADERS
-	platform/win/hostfs-multi-win.h
-)
-
-# Set Windows-specific source files for multiple-drive HostFS.
-set(WIN32_MULTI_HOSTFS_SOURCES
-	platform/win/hostfs-multi-win.cpp
-)
-
 # Set Windows-specific sources for networking.
 set(WIN32_NETWORK_SOURCES
 	platform/win/network-win.cpp
@@ -410,21 +358,6 @@ set(WIN32_SOURCES
 	platform/win/platform-win.cpp
 )
 
-# For multiple-drive HostFS, add its files to the filesystem sources.
-if (ENABLE_MULTI_HOSTFS)
-	message(STATUS "Configuring for multiple-drive HostFS")
-	
-	list(APPEND FILESYSTEM_HEADERS ${MULTI_HOSTFS_HEADERS})
-	list(APPEND FILESYSTEM_SOURCES ${MULTI_HOSTFS_SOURCES})
-	
-	add_compile_definitions(FEATURE_MULTI_HOSTFS)
-else()
-	message(STATUS "Configuring for standard HostFS")
-	
-	list(APPEND FILESYSTEM_HEADERS ${HOSTFS_HEADERS})
-	list(APPEND FILESYSTEM_SOURCES ${HOSTFS_SOURCES})
-endif()
-
 # For networking, add the common and SLIRP network sources and set the required defines.
 if (ENABLE_NETWORKING)
 	message(STATUS "Configuring network support")
@@ -449,11 +382,15 @@ if (APPLE)
 	# Set the bits define.
 	rpcemu_add_platform_bits()
 	
-	# Set platform-specific sources.
+	# Set platform-specific files.
 	list(APPEND PLATFORM_HEADERS ${MACOS_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${MACOS_SOURCES})
 	list(APPEND PLATFORM_RECOMPILER_HEADERS ${MACOS_RECOMPILER_HEADERS})
 	list(APPEND PLATFORM_RECOMPILER_SOURCES ${MACOS_RECOMPILER_SOURCES})
+
+	# Add the required files for HostFS.
+	list(APPEND PLATFORM_FILESYSTEM_HEADERS ${MACOS_HOSTFS_HEADERS})
+	list(APPEND PLATFORM_FILESYSTEM_SOURCES ${MACOS_HOSTFS_SOURCES})
 	
 	# Set the file to use for the bundle icons.
 	set(MACOSX_BUNDLE_ICON_FILE platform/macosx/rpcemu.icns)
@@ -468,19 +405,8 @@ if (APPLE)
 	
 	list(APPEND PLATFORM_SOURCES ${MACOS_BUNDLE_ICONS} ${MACOS_APPLICATION_ICON})
 	
-	# Add the required files for whatever HostFS implementation is being used.
-	if (ENABLE_MULTI_HOSTFS)
-		# Multiple drive support.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${MACOS_MULTI_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${MACOS_MULTI_HOSTFS_SOURCES})
-	else()
-		# Standard HostFS.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${MACOS_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${MACOS_HOSTFS_SOURCES})
-	endif()
-	
-	# If networking is configured, add the platform-specific network sources.
 	if (ENABLE_NETWORKING)
+		# If networking is configured, add the platform-specific network sources.
 		list(APPEND PLATFORM_SOURCES ${MACOS_NETWORK_SOURCES})
 
 		source_group("Header Files/Slirp" FILES ${SLIRP_HEADERS})
@@ -509,26 +435,20 @@ elseif (LINUX)
 	# Set the bits define.
 	rpcemu_add_platform_bits()
 	
-	# Add platform-specific sources.
+	# Add platform-specific files.
+	list(APPEND PLATFORM_HEADERS ${LINUX_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${LINUX_SOURCES})
-	
-	# Add the required files for whatever HostFS implementation is being used.
-	if (ENABLE_MULTI_HOSTFS)
-		# Multiple drive support.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${LINUX_MULTI_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${LINUX_MULTI_HOSTFS_SOURCES})
-	else()
-		# Standard HostFS.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${LINUX_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${LINUX_HOSTFS_SOURCES})
-	endif()
 
-	# If networking is configured, add the platform-specific network sources.
+	# Add the required files for HostFS.
+	list(APPEND PLATFORM_FILESYSTEM_HEADERS ${LINUX_HOSTFS_HEADERS})
+	list(APPEND PLATFORM_FILESYSTEM_SOURCES ${LINUX_HOSTFS_SOURCES})
+
 	if (ENABLE_NETWORKING)
+		# If networking is configured, add the platform-specific network sources.
 		list(APPEND PLATFORM_SOURCES ${LINUX_NETWORK_SOURCES})
 	endif()
 	
-	# Add the relevant recompiler sources for 32-bit or 64-bit.
+	# Add the relevant recompiler files for 32-bit or 64-bit.
 	if (PLATFORM_BITS EQUAL 32)
 		list(APPEND PLATFORM_RECOMPILER_HEADERS ${LINUX_RECOMPILER_HEADERS_32})
 		list(APPEND PLATFORM_RECOMPILER_SOURCES ${LINUX_RECOMPILER_SOURCES_32})
@@ -562,24 +482,18 @@ elseif (WIN32)
 	# Set the application icon.
 	set(APP_ICON_RESOURCE_WINDOWS "win/rpcemu.rc")
 	
-	# Add platform-specific sources.
+	# Add platform-specific files.
+	list(APPEND PLATFORM_HEADERS ${WIN32_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${WIN32_SOURCES})
 	list(APPEND PLATFORM_RECOMPILER_HEADERS ${WIN32_RECOMPILER_HEADERS})
 	list(APPEND PLATFORM_RECOMPILER_SOURCES ${WIN32_RECOMPILER_SOURCES})
+
+	# Add the required files for HostFS.
+	list(APPEND PLATFORM_FILESYSTEM_HEADERS ${WIN32_HOSTFS_HEADERS})
+	list(APPEND PLATFORM_FILESYSTEM_SOURCES ${WIN32_HOSTFS_SOURCES})
 	
-	# Add the required files for whatever HostFS implementation is being used.
-	if (ENABLE_MULTI_HOSTFS)
-		# Multiple drive support.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${WIN32_MULTI_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${WIN32_MULTI_HOSTFS_SOURCES})
-	else()
-		# Standard HostFS.
-		list(APPEND PLATFORM_FILESYSTEM_HEADERS ${WIN32_HOSTFS_HEADERS})
-		list(APPEND PLATFORM_FILESYSTEM_SOURCES ${WIN32_HOSTFS_SOURCES})
-	endif()
-	
-	# If networking is configured, add the platform-specific network sources.
 	if (ENABLE_NETWORKING)
+		# If networking is configured, add the platform-specific network sources.
 		list(APPEND PLATFORM_SOURCES ${WIN32_NETWORK_SOURCES})
 	endif()
 	

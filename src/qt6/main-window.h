@@ -27,16 +27,12 @@
 
 #include "about-dialog.h"
 #include "configure-dialog.h"
+#include "hostfs-dialog.h"
 #include "main-display.h"
 #include "nat-list-dialog.h"
 #include "network-dialog.h"
 #include "rpc-qt6.h"
-
 #include "rpcemu.h"
-
-#ifdef FEATURE_MULTI_HOSTFS
-#include "hostfs-dialog.h"
-#endif
 
 /**
  * Used to pass data from Emulator thread to GUI thread
@@ -99,10 +95,7 @@ class MainWindow : public QMainWindow
     void menu_cdrom_ioctl();
     void menu_cdrom_win_ioctl();
     void menu_configure();
-
-#ifdef FEATURE_MULTI_HOSTFS
     void menu_hostfs();
-#endif /* FEATURE_MULTI_HOSTFS*/
 
 #ifdef FEATURE_NETWORKING
     void menu_networking();
@@ -207,10 +200,7 @@ class MainWindow : public QMainWindow
 
     // Actions on Settings menu (and submenus)
     QAction *configure_action;
-
-#ifdef FEATURE_MULTI_HOSTFS
     QAction *hostfs_action;
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
     QAction *networking_action;
@@ -230,10 +220,7 @@ class MainWindow : public QMainWindow
     // Dialogs
     ConfigureDialog *configure_dialog;
     AboutDialog *about_dialog;
-
-#ifdef FEATURE_MULTI_HOSTFS
     HostFSDialog *hostfs_dialog;
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #ifdef FEATURE_NETWORKING
     NetworkDialog *network_dialog;

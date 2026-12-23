@@ -1,9 +1,9 @@
 /*
- * $Id: hostfs-multi.h,v 1.1 2005/07/27 21:34:34 mhowkins Exp $
+ * $Id: hostfs.h,v 1.1 2005/07/27 21:34:34 mhowkins Exp $
  */
 
-#ifndef HOSTFS_MULTI_H
-#define HOSTFS_MULTI_H
+#ifndef HOSTFS_H
+#define HOSTFS_H
 
 #include "rpcemu.h"
 
@@ -30,8 +30,8 @@ struct ARMul_State
     uint32_t *Reg;
 };
 
-extern void multi_hostfs_reset(void);
-extern void multi_hostfs_swi_dispatch(int swinum, ARMul_State *state);
+extern void hostfs_reset(void);
+extern void hostfs_swi_dispatch(int swinum, ARMul_State *state);
 
 #define ARMul_LoadByte(state, address) mem_read8(address)
 #define ARMul_LoadWordS(state, address) mem_read32(address)

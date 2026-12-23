@@ -19,13 +19,10 @@
  */
 #include <QSettings>
 
+#include "hostfs.h"
 #include "models.h"
 #include "paths.h"
 #include "rpcemu.h"
-
-#ifdef FEATURE_MULTI_HOSTFS
-#include "hostfs-multi.h"
-#endif /* FEATURE_MULTI_HOSTFS */
 
 #define MEMORY_ARRAYSIZE 7
 #define VIDEO_ARRAYSIZE 2
@@ -53,9 +50,6 @@ void config_set_string(QSettings &settings, QAnyStringView key, const char *valu
         settings.setValue(key, QString(value));
     }
 }
-
-#ifdef FEATURE_MULTI_HOSTFS
-
 
 /**
  * Parse and load HostFS configuration
@@ -163,8 +157,6 @@ static void config_hostfs_save(QSettings &settings, Config *config)
 
     settings.endArray();
 }
-
-#endif /* FEATURE_MULTI_HOSTFS */
 
 /**
  * Parse and load NAT port forwarding rules into the global list
@@ -384,8 +376,6 @@ void config_load(Config *config)
 
     config->show_fullscreen_message = settings.value("show_fullscreen_message", "1").toInt();
 
-
-#ifdef FEATURE_MULTI_HOSTFS
     config->confirm_reset = settings.value("confirm_reset", "1").toInt();
     config->confirm_quit = settings.value("confirm_quit", "1").toInt();
 
@@ -393,7 +383,6 @@ void config_load(Config *config)
     config->show_systemfiles = settings.value("show_systemfiles", "0").toInt();
 
     config_hostfs_load(settings, config);
-#endif /* FEATURE_MULTI_HOSTFS */
     
     settings.beginGroup("lastDirectory");
     
@@ -474,7 +463,6 @@ void config_save(Config *config)
     
     settings.endGroup();
 
-#ifdef FEATURE_MULTI_HOSTFS
     settings.setValue("confirm_quit", config->confirm_quit);
     settings.setValue("confirm_reset", config->confirm_reset);
 
@@ -482,7 +470,5 @@ void config_save(Config *config)
     settings.setValue("show_systemfiles", config->show_systemfiles);
 
     config_hostfs_save(settings, config);
-#endif
-
     config_nat_rules_save(settings);
 }
