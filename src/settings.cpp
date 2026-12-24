@@ -381,7 +381,7 @@ void config_load(Configuration *configuration)
             {
                 if (kVideoMemoryCapacities[i] == size)
                 {
-                    configuration->vram_size = size;
+                    configuration->vram_size = (size == 0 ? 0 : 8);
                     
                     valid = true;
                     break;
