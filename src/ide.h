@@ -50,6 +50,6 @@ struct ATAPI
 extern ATAPI *atapi;
 extern int idecallback;
 
-void atapi_discchanged(void);
+extern void atapi_discchanged(void);
 
 #endif

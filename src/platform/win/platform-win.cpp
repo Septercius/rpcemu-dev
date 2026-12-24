@@ -40,6 +40,7 @@
 #include "platform-common.h"
 #include "network.h"
 #include "rpcemu.h"
+#include "settings.h"
 #include "sound.h"
 #include "vidc20.h"
 
@@ -48,10 +49,12 @@ static char logpath[PATH_MAX] = "";
 
 int handle_sigio; /**< bool to indicate new network data is received */
 
-bool rpcemu_platform_startup(int modifierMask)
+bool rpcemu_platform_startup(StartupModifierKey modifierMask)
 {
+	NOT_USED(modifierMask);
+	
     rpcemu_log_information();
-    config_load(&config);
+    config_load(&configuration);
     
     return true;
 }

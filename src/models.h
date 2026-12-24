@@ -6,7 +6,7 @@
 
 #include "enum-operators.h"
 
-#define MODEL_MAX 7
+constexpr int kModelMaximum = 7;
 
 /** ARM architecture type */
 enum class ARMArchitecture
@@ -27,7 +27,7 @@ enum class CPUModel
 };
 
 /* I2C devices */
-enum class I2CDevice
+enum class I2CDevices
 {
     PCF8583 = (1 << 0),
     SPD_DIMM0 = (1 << 1)
@@ -106,7 +106,7 @@ struct ModelDetails
     MouseController mouse_controller;       /**< Type of mouse controller */
     MouseType mouse_type;                   /**< Type of mouse in this model */
     SuperIOType super_type;                 /**< SuperIO chip used in this model */
-    I2CDevice i2c_devices;                  /**< Bitfield of devices on the I2C bus */
+    I2CDevices i2c_devices;                  /**< Bitfield of devices on the I2C bus */
     MemoryFlags memory_flags;               /**< Flags for memory */
     int ram_fixed_size;                     /**< Fixed RAM size (in megabytes) */
     int vram_fixed_size;                    /**< Fixed VRAM size (in megabytes) */
@@ -120,11 +120,11 @@ extern const char *models_get_name(Model model);
 extern Model models_find_type(const char *name, Model defaultModel);
 extern const ModelDetails *models_find(Model model);
 
-ENUM_OPERATOR_AND(I2CDevice)
-ENUM_OPERATOR_AND_EQUALS(I2CDevice)
-ENUM_OPERATOR_NOT(I2CDevice)
-ENUM_OPERATOR_OR(I2CDevice)
-ENUM_OPERATOR_OR_EQUALS(I2CDevice)
+ENUM_OPERATOR_AND(I2CDevices)
+ENUM_OPERATOR_AND_EQUALS(I2CDevices)
+ENUM_OPERATOR_NOT(I2CDevices)
+ENUM_OPERATOR_OR(I2CDevices)
+ENUM_OPERATOR_OR_EQUALS(I2CDevices)
 
 ENUM_OPERATOR_AND(MemoryFlags)
 ENUM_OPERATOR_AND_EQUALS(MemoryFlags)

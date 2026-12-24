@@ -22,8 +22,8 @@
 #define KEYBOARD_MACOSX_H
 
 extern void keyboard_handle_modifier_keys(unsigned long mask);
-extern void keyboard_reset_modifiers(int sendReleaseEvent);
+extern void keyboard_reset_modifiers(bool sendReleaseEvent);
 extern void keyboard_configure_layout(const char *layoutName);
-extern int keyboard_check_special_keys();
+extern bool keyboard_check_special_keys();
 
 #endif

@@ -33,11 +33,12 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "rpcemu.h"
 #include "cp15.h"
+#include "emulator.h"
 #include "iomd.h"
 #include "keyboard.h"
 #include "mem.h"
+#include "rpcemu.h"
 #include "sound.h"
 #include "vidc20.h"
 
@@ -260,7 +261,7 @@ void drawscr(void)
 
     thr.cursorx = vidc.hcsr - vidc.hdsr;
     thr.cursory = vidc.vcsr - vidc.vdsr;
-    if (mousehack)
+    if (configuration.mouse_hack_on)
     {
         mouse_hack_get_pos(&thr.cursorx, &thr.cursory);
     }

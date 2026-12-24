@@ -38,6 +38,7 @@
 #include <cstring>
 
 #include "arm.h"
+#include "emulator.h"
 #include "i8042.h"
 #include "iomd.h"
 #include "mem.h"
@@ -270,7 +271,7 @@ void keyboard_reset(void)
     mouse_hack.cursor_linked = 1;
 
 #ifdef RPCEMU_PLATFORM_MACOS
-    keyboard_reset_modifiers(0);
+    keyboard_reset_modifiers(false);
 #endif /* RPCEMU_PLATFORM_MACOS */
 }
 
@@ -726,7 +727,7 @@ static void mouse_process(void)
     uint8_t mouseb = mouse.buttons & 7;
     uint8_t b;
 
-    assert(!mousehack);
+    assert(!configuration.mouse_hack_on);
 
     /* Get the relative X/Y movements since the last call */
     x = mouse.dx;
@@ -791,7 +792,7 @@ static void mouse_process(void)
         uint8_t tmp;
 
 #ifndef RPCEMU_PLATFORM_MACOS
-        if (config.mousetwobutton)
+        if (configuration.mouse_two_button)
         {
             /* To help people with only two buttons on their mouse,
                swap the behaviour of middle and right buttons */
@@ -860,7 +861,7 @@ static void mouse_process(void)
  */
 void mouse_mouse_move(int x, int y)
 {
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     mouse.x = x;
     mouse.y = y;
@@ -874,7 +875,7 @@ void mouse_mouse_move(int x, int y)
  */
 void mouse_mouse_move_relative(int dx, int dy)
 {
-    assert(!mousehack);
+    assert(!configuration.mouse_hack_on);
 
     mouse.dx = dx;
     mouse.dy = dy;
@@ -895,7 +896,7 @@ void mouse_mouse_press(int buttons)
     mouse.buttons |= buttons;
 
     // Capture mode
-    if (!mousehack)
+    if (!configuration.mouse_hack_on)
     {
         mouse_process();
     }
@@ -911,7 +912,7 @@ void mouse_mouse_release(int buttons)
     mouse.buttons &= ~buttons;
 
     // Capture mode
-    if (!mousehack)
+    if (!configuration.mouse_hack_on)
     {
         mouse_process();
     }
@@ -1042,7 +1043,7 @@ static void mouse_get_osxy(int *x, int *y, int *osx, int *osy)
     int lmouse_x = mouse.x;
     int lmouse_y = mouse.y;
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     /* Are we doubling up any directions in the host display? */
     vidc_get_doublesize(&double_x, &double_y);
@@ -1125,7 +1126,7 @@ void mouse_hack_osword_21_4(uint32_t a)
     int osx;
     int osy;
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     mouse_get_osxy(&x, &y, &osx, &osy);
 
@@ -1148,7 +1149,7 @@ void mouse_hack_get_pos(int *x, int *y)
     int osx;
     int osy;
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     if (mouse_hack.cursor_linked)
     {
@@ -1177,7 +1178,7 @@ void mouse_hack_osword_21_0(uint32_t a)
 {
     uint8_t pointer = mem_read8(a + 1);
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     /* Reject any pointer shapes not in range 0-4 */
     if (pointer > 4)
@@ -1198,7 +1199,7 @@ void mouse_hack_osword_21_0(uint32_t a)
  */
 void mouse_hack_osbyte_106(uint32_t a)
 {
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     /* Bits 0-6 Select pointer number (1 to 4, or 0 to turn off)
        Bit  7   Unlink visible pointer from mouse, if set */
@@ -1244,7 +1245,7 @@ void mouse_hack_osmouse(void)
     int double_x;
     int double_y;
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     /* Are we doubling up any directions in the host display? */
     vidc_get_doublesize(&double_x, &double_y);
@@ -1293,7 +1294,7 @@ void mouse_hack_osmouse(void)
         buttons |= 2; /* Middle button */
     }
 #else
-    if (config.mousetwobutton)
+    if (configuration.mouse_two_button)
     {
         /* To help people with only two buttons on their mouse, swap
            the behaviour of middle and right buttons */
@@ -1358,7 +1359,7 @@ void mouse_hack_osword_21_3(uint32_t a)
     int x;
     int y;
 
-    assert(mousehack);
+    assert(configuration.mouse_hack_on);
 
     osx = mem_read8(a + 1) | (mem_read8(a + 2) << 8);
     osy = mem_read8(a + 3) | (mem_read8(a + 4) << 8);

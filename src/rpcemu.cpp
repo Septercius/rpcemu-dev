@@ -40,6 +40,7 @@
 #include "disc-hfe.h"
 #include "disc-mfm-common.h"
 #include "disc.h"
+#include "emulator.h"
 #include "fdc.h"
 #include "hostfs.h"
 #include "i8042.h"
@@ -53,8 +54,10 @@
 #include "podules.h"
 #include "romload.h"
 #include "rpcemu.h"
+#include "settings.h"
 #include "sound.h"
 #include "superio.h"
+#include "version.h"
 #include "vidc20.h"
 
 #ifdef RPCEMU_PLATFORM_MACOS
@@ -63,33 +66,10 @@
 
 #ifdef FEATURE_NETWORKING
 #include "network.h"
+#include "network-nat.h"
 #endif /* FEATURE_NETWORKING */
 
 char discname[2][260] = { "boot.adf", "notboot.adf" };
-
-Config config = { 0,        /* mem_size */
-    0,                      /* vram_size */
-    NULL,                   /* username */
-    NULL,                   /* ipaddress */
-    NULL,                   /* macaddress */
-    NULL,                   /* bridgename */
-    0,                      /* refresh */
-    1,                      /* soundenabled */
-    1,                      /* cdromenabled */
-    0,                      /* cdromtype  -- Only used on Windows build */
-    "",                     /* isoname */
-    1,                      /* mousehackon */
-    0,                      /* mousetwobutton */
-    NetworkType::Off,       /* network_type */
-    0,                      /* cpu_idle */
-    1,                      /* show_fullscreen_message */
-    NULL,                   /* network_capture */
-    0, /* confirm_quit */
-    0, /* confirm_reset */
-    0, /* show_dotfiles */
-    0, /* show_systemfiles */
-    .hostfs_drive = { { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL }, { 0, 0, 0, NULL, NULL, NULL } }
-};
 
 /* Performance measuring variables */
 int updatemips = 0; /**< bool of whether to update the mips speed in the program title bar */
@@ -101,8 +81,6 @@ Perf perf = {
     0,    /* mips_count */
     0.0f  /* mips_total */
 };
-
-PortForwardRule port_forward_rules[MAX_PORT_FORWARDS]; ///< Port forward rules accross the NAT
 
 int drawscre = 0;
 int terminating = 0;
@@ -184,7 +162,7 @@ void resetrpc(void)
 {
     rpclog("RPCEmu: Machine reset\n");
 
-    mem_reset(config.mem_size, config.vram_size);
+    mem_reset(configuration.mem_size, configuration.vram_size);
     cp15_reset();
     arm_reset();
     keyboard_reset();
@@ -202,7 +180,7 @@ void resetrpc(void)
 #ifdef FEATURE_NETWORKING
     network_reset();
 
-    if (config.network_type != NetworkType::Off)
+    if (configuration.network_type != NetworkType::Off)
     {
         network_init();
     }
@@ -300,9 +278,9 @@ void rpcemu_start(void)
 
     initcodeblocks();
     iso_init();
-    if (config.cdromtype == 2) /* ISO */
+    if (configuration.cdrom_type == 2) /* ISO */
     {
-        iso_open(config.isoname);
+        iso_open(configuration.iso_name);
     }
     initpodulerom();
 
@@ -479,7 +457,7 @@ void endrpcemu(void)
     free(ram01);
     free(rom);
     savecmos();
-    config_save(&config);
+    config_save(&configuration);
 
 #ifdef FEATURE_NETWORKING
     network_reset();
@@ -550,30 +528,30 @@ void rpcemu_floppy_load(int drive, const char *filename)
  * @param new_model New configuration values
  * @returns Bool of whether emulated machine reset required
  */
-int rpcemu_config_is_reset_required(const Config *new_config, Model new_model)
+bool rpcemu_config_is_reset_required(const Configuration *new_config, Model new_model)
 {
-    int needs_reset = 0;
+    bool needs_reset = false;
     assert(new_config);
 
     if (machine.model != new_model)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
-    if (config.mem_size != new_config->mem_size)
+    if (configuration.mem_size != new_config->mem_size)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
     /* vram size has changed on a machine without fixed vram size */
-    if ((machine.memory_flags & MemoryFlags::VRAMVariable) == MemoryFlags::VRAMVariable && config.vram_size != new_config->vram_size)
+    if ((machine.memory_flags & MemoryFlags::VRAMVariable) == MemoryFlags::VRAMVariable && configuration.vram_size != new_config->vram_size)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
-    if (config.network_type != new_config->network_type)
+    if (configuration.network_type != new_config->network_type)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
     // TODO Various network, MAC/IP/bridgename changes will also cause reset
@@ -592,20 +570,20 @@ int rpcemu_config_is_reset_required(const Config *new_config, Model new_model)
  * @param new_config New configuration values
  * @returns Bool of whether emulated machine reset required
  */
-int rpcemu_hostfs_is_reset_required(const Config *new_config)
+bool rpcemu_hostfs_is_reset_required(const Configuration *new_config)
 {
-    int shouldReset = 0;
+    bool shouldReset = false;
     assert(new_config);
 
-    for (int i = 0; i <= HOSTFS_DRIVE_MAX; i++)
+    for (int i = 0; i <= kHostFSDriveMaximum; i++)
     {
-        HostFSDrive *oldDrive = &config.hostfs_drive[i];
+        HostFSDrive *oldDrive = &configuration.hostfs_drive[i];
         const HostFSDrive *newDrive = &new_config->hostfs_drive[i];
 
         // Has the enabled flag changed?
         if (oldDrive->enabled != newDrive->enabled)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
 
@@ -615,16 +593,16 @@ int rpcemu_hostfs_is_reset_required(const Config *new_config)
         }
 
         // Has the drive name changed?
-        if (strcasecmp(oldDrive->driveName, newDrive->driveName) != 0)
+        if (strcasecmp(oldDrive->drive_name, newDrive->drive_name) != 0)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
 
         // Has the host path changed?
-        if (strcasecmp(oldDrive->hostPath, newDrive->hostPath) != 0)
+        if (strcasecmp(oldDrive->host_path, newDrive->host_path) != 0)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
     }
@@ -639,22 +617,22 @@ int rpcemu_hostfs_is_reset_required(const Config *new_config)
  * @param new_config the new configuration
  * @param new_model the new configuration
  */
-void rpcemu_config_apply_new_settings(Config *new_config, Model new_model)
+void rpcemu_config_apply_new_settings(Configuration *new_config, Model new_model)
 {
-    int needs_reset = 0;
-    int sound_changed = 0;
+    bool needs_reset = false;
+    bool sound_changed = false;
 
     /* Sound state changed? */
-    if ((config.soundenabled && !new_config->soundenabled) || (new_config->soundenabled && !config.soundenabled))
+    if ((configuration.sound_enabled && !new_config->sound_enabled) || (new_config->sound_enabled && !configuration.sound_enabled))
     {
-        sound_changed = 1;
+        sound_changed = true;
     }
 
     /* Changed machine we're emulating? */
     if (new_model != machine.model)
     {
         rpcemu_model_changed(new_model);
-        needs_reset = 1;
+        needs_reset = true;
     }
     
     // Override the memory size if it is fixed.
@@ -675,25 +653,25 @@ void rpcemu_config_apply_new_settings(Config *new_config, Model new_model)
         new_config->vram_size = machine.vram_fixed_size;
     }
 
-    if (new_config->mem_size != config.mem_size)
+    if (new_config->mem_size != configuration.mem_size)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
-    if (new_config->vram_size != config.vram_size)
+    if (new_config->vram_size != configuration.vram_size)
     {
-        needs_reset = 1;
+        needs_reset = true;
     }
 
     /* Copy new settings over */
-    memcpy(&config, new_config, sizeof(Config));
+    memcpy(&configuration, new_config, sizeof(Configuration));
 
     // Save the settings to the rpc.cfg file
-    config_save(&config);
+    config_save(&configuration);
 
     if (sound_changed)
     {
-        if (config.soundenabled)
+        if (configuration.sound_enabled)
         {
             sound_restart();
         }
@@ -714,19 +692,19 @@ void rpcemu_config_apply_new_settings(Config *new_config, Model new_model)
  * @thread emulator
  * @param new_config the new configuration
  */
-void rpcemu_config_apply_new_hostfs(Config *new_config)
+void rpcemu_config_apply_new_hostfs(Configuration *new_config)
 {
-    int shouldReset = 0;
+    bool shouldReset = false;
 
-    for (int i = 0; i <= HOSTFS_DRIVE_MAX; i++)
+    for (int i = 0; i <= kHostFSDriveMaximum; i++)
     {
-        HostFSDrive *oldDrive = &config.hostfs_drive[i];
+        HostFSDrive *oldDrive = &configuration.hostfs_drive[i];
         HostFSDrive *newDrive = &new_config->hostfs_drive[i];
 
         // Has the enabled flag changed?
         if (oldDrive->enabled != newDrive->enabled)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
 
@@ -736,25 +714,25 @@ void rpcemu_config_apply_new_hostfs(Config *new_config)
         }
 
         // Has the drive name changed?
-        if (strcasecmp(oldDrive->driveName, newDrive->driveName) != 0)
+        if (strcasecmp(oldDrive->drive_name, newDrive->drive_name) != 0)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
 
         // Has the host path changed?
-        if (strcasecmp(oldDrive->hostPath, newDrive->hostPath) != 0)
+        if (strcasecmp(oldDrive->host_path, newDrive->host_path) != 0)
         {
-            shouldReset = 1;
+            shouldReset = true;
             break;
         }
     }
 
     /* Copy the new settings over. */
-    memcpy(&config, new_config, sizeof(Config));
+    memcpy(&configuration, new_config, sizeof(Configuration));
 
     // Save the settings to the rpc.cfg file
-    config_save(&config);
+    config_save(&configuration);
 
     // Trigger a reset if needed.
     if (shouldReset)
@@ -774,27 +752,27 @@ void rpcemu_nat_forward_add(PortForwardRule rule)
 {
     int i;
 
-    rpclog("Config: Adding NAT forwarding rule %d %u %u\n", rule.type, rule.emu_port, rule.host_port);
+    rpclog("Config: Adding NAT forwarding rule %d %u %u\n", rule.protocol, rule.emulator_port, rule.host_port);
 
     // Detect duplicate rules
-    for (i = 0; i < MAX_PORT_FORWARDS; i++)
+    for (i = 0; i < kPortForwardMaximum; i++)
     {
-        if (port_forward_rules[i].type == rule.type && port_forward_rules[i].emu_port == rule.emu_port)
+        if (port_forward_rules[i].protocol == rule.protocol && port_forward_rules[i].emulator_port == rule.emulator_port)
         {
-            rpclog("Config: Discarding duplicate NAT forwarding rule for type %d emu_port %u\n", rule.type, rule.emu_port);
+            rpclog("Config: Discarding duplicate NAT forwarding rule for type %d emulator_port %u\n", rule.protocol, rule.emulator_port);
             return;
         }
-        if (port_forward_rules[i].type == rule.type && port_forward_rules[i].host_port == rule.host_port)
+        if (port_forward_rules[i].protocol == rule.protocol && port_forward_rules[i].host_port == rule.host_port)
         {
-            rpclog("Config: Discarding duplicate NAT forwarding rule for type %d host_port %u\n", rule.type, rule.host_port);
+            rpclog("Config: Discarding duplicate NAT forwarding rule for type %d host_port %u\n", rule.protocol, rule.host_port);
             return;
         }
     }
 
     // Find an empty slot and fill it in
-    for (i = 0; i < MAX_PORT_FORWARDS; i++)
+    for (i = 0; i < kPortForwardMaximum; i++)
     {
-        if (port_forward_rules[i].type == PORT_FORWARD_NONE)
+        if (port_forward_rules[i].protocol == PortForwardProtocol::None)
         {
             port_forward_rules[i] = rule;
             return;
@@ -816,12 +794,12 @@ void rpcemu_nat_forward_remove(PortForwardRule rule)
 {
     int i;
 
-    for (i = 0; i < MAX_PORT_FORWARDS; i++)
+    for (i = 0; i < kPortForwardMaximum; i++)
     {
-        if (port_forward_rules[i].type == rule.type && port_forward_rules[i].emu_port == rule.emu_port && port_forward_rules[i].host_port == rule.host_port)
+        if (port_forward_rules[i].protocol == rule.protocol && port_forward_rules[i].emulator_port == rule.emulator_port && port_forward_rules[i].host_port == rule.host_port)
         {
-            port_forward_rules[i].type = PORT_FORWARD_NONE;
-            port_forward_rules[i].emu_port = 0;
+            port_forward_rules[i].protocol = PortForwardProtocol::None;
+            port_forward_rules[i].emulator_port = 0;
             port_forward_rules[i].host_port = 0;
 
             return;

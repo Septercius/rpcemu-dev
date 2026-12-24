@@ -574,11 +574,11 @@ void cmosi2cchange(int scl, int sda)
                     serdes->address = serdes->inbuf >> 1;
 
                     /* Detect which device is being talked to */
-                    if ((serdes->address == pcf8583->address) && (machine.i2c_devices & I2CDevice::PCF8583) == I2CDevice::PCF8583)
+                    if ((serdes->address == pcf8583->address) && (machine.i2c_devices & I2CDevices::PCF8583) == I2CDevices::PCF8583)
                     {
                         slave = pcf8583;
                     }
-                    else if ((serdes->address == spd_i2c->address) && (machine.i2c_devices & I2CDevice::SPD_DIMM0) == I2CDevice::SPD_DIMM0)
+                    else if ((serdes->address == spd_i2c->address) && (machine.i2c_devices & I2CDevices::SPD_DIMM0) == I2CDevices::SPD_DIMM0)
                     {
                         slave = spd_i2c;
                     }

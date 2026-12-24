@@ -26,6 +26,8 @@
 #include "iomd.h"
 #include "arm.h"
 #include "cmos.h"
+#include "emulator.h"
+#include "iomd.h"
 #include "keyboard.h"
 #include "podules.h"
 #include "rpcemu.h"
@@ -913,7 +915,7 @@ uint32_t iomd_mouse_buttons_read(void)
 #ifdef RPCEMU_PLATFORM_MACOS
         temp |= 0x20; // bit 5
 #else
-        if (config.mousetwobutton)
+        if (configuration.mouse_two_button)
         {
             temp |= 0x10; // bit 4
         }
@@ -929,7 +931,7 @@ uint32_t iomd_mouse_buttons_read(void)
 #ifdef RPCEMU_PLATFORM_MACOS
         temp |= 0x10; // bit 4
 #else
-        if (config.mousetwobutton)
+        if (configuration.mouse_two_button)
         {
             temp |= 0x20; // bit 5
         }

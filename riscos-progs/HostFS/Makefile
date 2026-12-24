@@ -9,7 +9,7 @@ LD = armld
 OBJCOPY = armobjcopy
 TARGETDIR = ../../poduleroms
 
-all: hostfs,ffa hostfsfiler,ffa
+all: multihostfs,ffa multihostfsfiler,ffa
 	$(INSTALL) -d $(TARGETDIR)
 	install $^ $(TARGETDIR)
 

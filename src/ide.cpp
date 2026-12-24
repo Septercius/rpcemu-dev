@@ -38,6 +38,7 @@ void callbackide(void);
 #include "iomd.h"
 #include "mem.h"
 #include "paths.h"
+#include "platform-file.h"
 #include "rpcemu.h"
 #include "vidc20.h"
 
@@ -104,7 +105,7 @@ void callbackide(void);
 #define CDROM_SPEED 706
 
 /** Evaluate to non-zero if the currently selected drive is an ATAPI device */
-#define IDE_DRIVE_IS_CDROM(ide) (config.cdromenabled && (ide.drive == 1))
+#define IDE_DRIVE_IS_CDROM(ide) (configuration.cdrom_enabled && (ide.drive == 1))
 
 ATAPI *atapi;
 int idecallback = 0;
@@ -444,7 +445,7 @@ void resetide(void)
     ide.atastat = READY_STAT;
     idecallback = 0;
     loadhd(0, "hd4.hdf");
-    if (!config.cdromenabled)
+    if (!configuration.cdrom_enabled)
     {
         loadhd(1, "hd5.hdf");
     }

@@ -37,6 +37,7 @@
 #include "platform-common.h"
 #include "preferences-macosx.h"
 #include "rpcemu.h"
+#include "settings.h"
 #include "sound.h"
 #include "vidc20.h"
 
@@ -45,7 +46,7 @@ static char logpath[PATH_MAX];
 
 int rpcemu_set_datadir(const char *path);
 
-bool rpcemu_platform_startup(int modifierMask)
+bool rpcemu_platform_startup(StartupModifierKey modifierMask)
 {
     char folderPath[PATH_MAX];
     
@@ -53,7 +54,7 @@ bool rpcemu_platform_startup(int modifierMask)
     // If this cannot be found, or the user holds down the SHIFT key as the application starts, 
     // they will be prompted to select a folder.
     bool initialised = preferences_init(folderPath);
-    if (!initialised || (modifierMask && StartupModifierKey_Shift) != 0)
+    if (!initialised || (modifierMask & StartupModifierKey::Shift) == StartupModifierKey::Shift)
     {
         // Prompt the user to select a folder for storing the data.
         ChooseDialog dialog;
@@ -78,7 +79,7 @@ bool rpcemu_platform_startup(int modifierMask)
     }
 
     rpcemu_log_information();
-    config_load(&config);
+    config_load(&configuration);
     
     return true;
 }

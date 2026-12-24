@@ -25,109 +25,87 @@ rpcemu_detect_platform_bits()
 qt_standard_project_setup()
 
 # Set headers common to all builds.
-set(COMMON_HEADERS
-	arm-common.h
-	cdrom-iso.h
+set(CORE_HEADERS
 	cmos.h
+	configuration.h
 	cp15.h
-	disc-adf.h
-	disc-hfe.h
-	disc-mfm-common.h
-	disc.h
+	emulator.h
 	enum-operators.h
 	fdc.h
-	hostfs.h
 	i8042.h
 	ide.h
 	iomd.h
 	keyboard.h
 	mem.h
 	models.h
-	podulerom.h
-	podules.h
+	paths.h
+	plt-sound.h
 	romload.h
 	rpcemu.h
+	settings.h
 	sound.h
 	superio.h
+	version.h
 	vidc20.h
 	platform/platform-common.h
-	qt6/about-dialog.h
-	qt6/configure-dialog.h
-	qt6/file-dialog.h
-	qt6/folder-edit.h
-	qt6/hostfs-dialog.h
-	qt6/main-display.h
-	qt6/main-window.h
-	qt6/open-file-dialog.h
-	qt6/paths.h
-	qt6/plt-sound.h
-	qt6/rpc-qt6.h
-	qt6/save-file-dialog.h
+	platform/platform-file.h
+	platform/platform-hostfs.h
 )
 
 # Set source files common to all builds.
-set(COMMON_SOURCES 
-	arm-common.cpp
-	cdrom-iso.cpp
+set(CORE_SOURCES 
 	cmos.cpp
+	configuration.cpp
 	cp15.cpp
-	disc.cpp
-	disc-adf.cpp
-	disc-hfe.cpp
-	disc-mfm-common.cpp
+	emulator.cpp
 	fdc.cpp
-	hostfs.cpp
 	i8042.cpp
 	ide.cpp
 	iomd.cpp
 	keyboard.cpp
 	mem.cpp
 	models.cpp
-	podulerom.cpp
-	podules.cpp
+	paths.cpp
+	plt-sound.cpp
 	romload.cpp
 	rpcemu.cpp
+	settings.cpp
 	sound.cpp
 	superio.cpp
 	vidc20.cpp
-	qt6/about-dialog.cpp
-	qt6/configure-dialog.cpp
-	qt6/file-dialog.cpp
-	qt6/folder-edit.cpp
-	qt6/hostfs-dialog.cpp
-	qt6/main-display.cpp
-	qt6/main-window.cpp
-	qt6/open-file-dialog.cpp
-	qt6/paths.cpp
-	qt6/plt-sound.cpp
-	qt6/rpc-qt6.cpp
-	qt6/save-file-dialog.cpp
-	qt6/settings.cpp
 )
 
 # Set embedded resources.
 set(EMBEDDED_RESOURCES
-	qt6/icon.qrc
-	qt6/resources.qrc
+	presentation/icon.qrc
+	presentation/resources.qrc
 )
 
-# Set an empty variable for filesystem headers.
-set(FILESYSTEM_HEADERS
+# Set interoperability header files.
+set(INTEROP_HEADERS
+	interop/hostfs.h
 )
 
-# Set an empty variable for filesystem sources.
-set(FILESYSTEM_SOURCES
+# Set interoperability source files.
+set(INTEROP_SOURCES
+	interop/hostfs.cpp
 )
 
 # Set interpreter-specific header files.
 set(INTERPRETER_HEADERS
-	arm.h
+	cpu/arm.h
+	cpu/arm-common.h
 )
 
 # Set interpreter-specific source files.
 set(INTERPRETER_SOURCES
-	arm.cpp
-	codegen-null.cpp
+	cpu/arm.cpp
+	cpu/arm-common.cpp
+	cpu/codegen-null.cpp
+)
+
+# Set Linux-specific headers.
+set(LINUX_HEADERS
 )
 
 # Set Linux-specific header files for HostFS.
@@ -147,69 +125,60 @@ set(LINUX_NETWORK_SOURCES
 
 # Set 32-bit recompiler headers for Linux.
 set(LINUX_RECOMPILER_HEADERS_32
-	arm-common.h
-	arm-dynarec.h
-	codegen-x86.h
-	codegen-x86-common.h
+	cpu/arm-common.h
+	cpu/arm-dynarec.h
+	cpu/codegen-x86.h
+	cpu/codegen-x86-common.h
 )
 
 # Set 32-bit recompiler sources for Linux.
 set(LINUX_RECOMPILER_SOURCES_32
-	arm-common.cpp
-	arm-dynarec.cpp
-	codegen-x86.cpp
+	cpu/arm-common.cpp
+	cpu/arm-dynarec.cpp
+	cpu/codegen-x86.cpp
 )
 
 # Set 64-bit recompiler headers for Linux.
 set(LINUX_RECOMPILER_HEADERS_64
-	arm-common.h
-	arm-dynarec.h
-	codegen-amd64.h
-	codegen-x86-common.h
+	cpu/arm-common.h
+	cpu/arm-dynarec.h
+	cpu/codegen-amd64.h
+	cpu/codegen-x86-common.h
 )
 
 # Set 64-bit recompiler sources for Linux.
 set(LINUX_RECOMPILER_SOURCES_64
-	arm-common.cpp
-	arm-dynarec.cpp
-	codegen-amd64.cpp
+	cpu/arm-common.cpp
+	cpu/arm-dynarec.cpp
+	cpu/codegen-amd64.cpp
 )
 
 # Set Linux-specific source files.
 set(LINUX_SOURCES
-	platform/linux/cdrom-linuxioctl.cpp
+	platform/linux/cdrom-linux.cpp
 	platform/linux/keyboard-linux.cpp
 	platform/linux/platform-linux.cpp
 )
 
-# Set macOS-specific header files for standard HostFS.
+# Set macOS-specific header files for HostFS.
 set(MACOS_HOSTFS_HEADERS
 	platform/macosx/hostfs-macosx.h
 )
 
-# Set macOS-specific source files for standard HostFS.
+# Set macOS-specific source files for HostFS.
 set(MACOS_HOSTFS_SOURCES
 	platform/macosx/hostfs-macosx.cpp
 )
 
 # Set macOS-specific header files.
 set(MACOS_HEADERS
+	platform/macosx/choose-dialog.h
 	platform/macosx/events-macosx.h
+	platform/macosx/file-macosx.h
 	platform/macosx/hid-macosx.h
 	platform/macosx/keyboard-macosx.h
 	platform/macosx/platform-macosx.h
 	platform/macosx/preferences-macosx.h
-	qt6/choose-dialog.h
-)
-
-# Set macOS-specific source files.
-set(MACOS_SOURCES
-	platform/macosx/events-macosx.mm
-	platform/macosx/hid-macosx.mm
-	platform/macosx/platform-macosx.cpp
-	platform/macosx/preferences-macosx.mm
-	platform/macosx/keyboard-macosx.cpp
-	qt6/choose-dialog.cpp
 )
 
 # Set macOS sources for networking.
@@ -219,36 +188,65 @@ set(MACOS_NETWORK_SOURCES
 
 # Set macOS headers for the recompiler.
 set(MACOS_RECOMPILER_HEADERS
-	arm-common.h
-	arm-dynarec.h
-	codegen-amd64.h
-	codegen-x86-common.h
+	cpu/arm-common.h
+	cpu/arm-dynarec.h
+	cpu/codegen-amd64.h
+	cpu/codegen-x86-common.h
 )
 
 # Set macOS sources for the recompiler.
 set(MACOS_RECOMPILER_SOURCES
-	arm-common.cpp
-	arm-dynarec.cpp
-	codegen-amd64.cpp
+	cpu/arm-common.cpp
+	cpu/arm-dynarec.cpp
+	cpu/codegen-amd64.cpp
+)
+
+# Set macOS-specific source files.
+set(MACOS_SOURCES
+	platform/macosx/choose-dialog.cpp
+	platform/macosx/events-macosx.mm
+	platform/macosx/hid-macosx.mm
+	platform/macosx/keyboard-macosx.cpp
+	platform/macosx/platform-macosx.cpp
+	platform/macosx/preferences-macosx.mm
+)
+
+# Set media headers.
+set(MEDIA_HEADERS
+	media/cdrom-ioctl.h
+	media/cdrom-iso.h
+	media/disc-adf.h
+	media/disc-hfe.h
+	media/disc-mfm-common.h
+	media/disc.h
+)
+
+# Set media sources.
+set(MEDIA_SOURCES
+	media/cdrom-iso.cpp
+	media/disc-adf.cpp
+	media/disc-hfe.cpp
+	media/disc-mfm-common.cpp
+	media/disc.cpp
 )
 
 # Set common headers for networking.
 set(NETWORK_HEADERS
-	network.h
-	network-nat.h
-	network-slirp.h
-	qt6/nat-edit-dialog.h
-	qt6/nat-list-dialog.h
-	qt6/network-dialog.h
+	networking/network.h
+	networking/network-nat.h
+	networking/network-slirp.h
+	presentation/dialogs/nat-edit-dialog.h
+	presentation/dialogs/nat-list-dialog.h
+	presentation/dialogs/network-dialog.h
 )
 
 # Set common sources for networking.
 set(NETWORK_SOURCES
-	network.cpp
-	network-nat.cpp
-	qt6/nat-edit-dialog.cpp
-	qt6/nat-list-dialog.cpp
-	qt6/network-dialog.cpp
+	networking/network.cpp
+	networking/network-nat.cpp
+	presentation/dialogs/nat-edit-dialog.cpp
+	presentation/dialogs/nat-list-dialog.cpp
+	presentation/dialogs/network-dialog.cpp
 )
 
 # Set an empty variable for platform-specific filesystem headers.
@@ -275,57 +273,100 @@ set(PLATFORM_HEADERS
 set(PLATFORM_SOURCES
 )
 
+# Set headers for podules.
+set(PODULE_HEADERS
+	podules/podulerom.h
+	podules/podules.h
+)
+
+# Set sources for podules.
+set(PODULE_SOURCES
+	podules/podulerom.cpp
+	podules/podules.cpp
+)
+
+# Set headers for the presentation layer.
+set(PRESENTATION_HEADERS
+	presentation/main-display.h
+	presentation/main-window.h
+	presentation/configuration/configure-dialog.h
+	presentation/dialogs/about-dialog.h
+	presentation/dialogs/file-dialog.h
+	presentation/dialogs/hostfs-dialog.h
+	presentation/dialogs/open-file-dialog.h
+	presentation/dialogs/save-file-dialog.h
+	presentation/widgets/folder-edit.h
+)
+
+# Set sources for the presentation layer.
+set(PRESENTATION_SOURCES
+	presentation/main-display.cpp
+	presentation/main-window.cpp
+	presentation/configuration/configure-dialog.cpp
+	presentation/dialogs/about-dialog.cpp
+	presentation/dialogs/file-dialog.cpp
+	presentation/dialogs/hostfs-dialog.cpp
+	presentation/dialogs/open-file-dialog.cpp
+	presentation/dialogs/save-file-dialog.cpp
+	presentation/widgets/folder-edit.cpp
+)
+
 # Set headers for SLIRP networking.
 set(SLIRP_HEADERS
-	slirp/bootp.h
-	slirp/cutils.h
-	slirp/debug.h
-	slirp/if.h
-	slirp/ip.h
-	slirp/ip_icmp.h
-	slirp/libslirp.h
-	slirp/main.h
-	slirp/mbuf.h
-	slirp/misc.h
-	slirp/sbuf.h
-	slirp/slirp.h
-	slirp/slirp_config.h
-	slirp/socket.h
-	slirp/tcp.h
-	slirp/tcp_timer.h
-	slirp/tcp_var.h
-	slirp/tcpip.h
-	slirp/tftp.h
-	slirp/udp.h
+	networking/slirp/bootp.h
+	networking/slirp/cutils.h
+	networking/slirp/debug.h
+	networking/slirp/if.h
+	networking/slirp/ip.h
+	networking/slirp/ip_icmp.h
+	networking/slirp/libslirp.h
+	networking/slirp/main.h
+	networking/slirp/mbuf.h
+	networking/slirp/misc.h
+	networking/slirp/sbuf.h
+	networking/slirp/slirp.h
+	networking/slirp/slirp_config.h
+	networking/slirp/socket.h
+	networking/slirp/tcp.h
+	networking/slirp/tcp_timer.h
+	networking/slirp/tcp_var.h
+	networking/slirp/tcpip.h
+	networking/slirp/tftp.h
+	networking/slirp/udp.h
 )
 
 # Set sources for SLIRP networking.
 set(SLIRP_SOURCES
-	slirp/bootp.c
-	slirp/cksum.c
-	slirp/cutils.c
-	slirp/if.c
-	slirp/ip_icmp.c
-	slirp/ip_input.c
-	slirp/ip_output.c
-	slirp/mbuf.c
-	slirp/misc.c
-	slirp/sbuf.c
-	slirp/slirp.c
-	slirp/socket.c
-	slirp/tcp_input.c
-	slirp/tcp_output.c
-	slirp/tcp_subr.c
-	slirp/tcp_timer.c
-	slirp/udp.c
+	networking/slirp/bootp.c
+	networking/slirp/cksum.c
+	networking/slirp/cutils.c
+	networking/slirp/if.c
+	networking/slirp/ip_icmp.c
+	networking/slirp/ip_input.c
+	networking/slirp/ip_output.c
+	networking/slirp/mbuf.c
+	networking/slirp/misc.c
+	networking/slirp/sbuf.c
+	networking/slirp/slirp.c
+	networking/slirp/socket.c
+	networking/slirp/tcp_input.c
+	networking/slirp/tcp_output.c
+	networking/slirp/tcp_subr.c
+	networking/slirp/tcp_timer.c
+	networking/slirp/udp.c
 )
 
-# Set Windows-specific header files for standard HostFS.
+# Set Windows-specific headers.
+set(WIN32_HEADERS
+	platform/win/file-win.h
+)
+
+# Set Windows-specific header files for HostFS.
 set(WIN32_HOSTFS_HEADERS
 	platform/win/hostfs-win.h
 )
 
-# Set Windows-specific source files for standard HostFS.
+# Set Windows-specific source files for HostFS.
 set(WIN32_HOSTFS_SOURCES
 	platform/win/hostfs-win.cpp
 )
@@ -333,27 +374,27 @@ set(WIN32_HOSTFS_SOURCES
 # Set Windows-specific sources for networking.
 set(WIN32_NETWORK_SOURCES
 	platform/win/network-win.cpp
-	platform/win/tap-win32.cpp
+	platform/win/tap-win.cpp
 )
 
 # Set Windows-specific headers for the recompiler.
 set(WIN32_RECOMPILER_HEADERS
-	arm.h
-	arm-dynarec.h
-	codegen-x86.h
-	codegen-x86-common.h
+	cpu/arm.h
+	cpu/arm-dynarec.h
+	cpu/codegen-x86.h
+	cpu/codegen-x86-common.h
 )
 
 # Set Windows-specific sources for the recompiler.
 set(WIN32_RECOMPILER_SOURCES
-	arm-common.cpp
-	arm-dynarec.cpp
-	codegen-x86.cpp
+	cpu/arm-common.cpp
+	cpu/arm-dynarec.cpp
+	cpu/codegen-x86.cpp
 )
 
 # Set Windows-specific sources.
 set(WIN32_SOURCES
-	platform/win/cdrom-ioctl.cpp
+	platform/win/cdrom-win.cpp
 	platform/win/keyboard-win.cpp
 	platform/win/platform-win.cpp
 )
@@ -364,7 +405,7 @@ if (ENABLE_NETWORKING)
 	
 	list(APPEND PLATFORM_HEADERS ${NETWORK_HEADERS} ${SLIRP_HEADERS})
 	list(APPEND PLATFORM_SOURCES ${NETWORK_SOURCES} ${SLIRP_SOURCES})
-	set_source_files_properties(${SLIRP_SOURCES} PROPERTIES COMPILE_FLAGS -Wno-pragma-pack)
+	set_source_files_properties(${SLIRP_SOURCES} PROPERTIES COMPILE_FLAGS "-Wno-pragma-pack -Wno-shorten-64-to-32")
 	
 	add_compile_definitions(FEATURE_NETWORKING CONFIG_SLIRP)
 else()
@@ -391,6 +432,17 @@ if (APPLE)
 	# Add the required files for HostFS.
 	list(APPEND PLATFORM_FILESYSTEM_HEADERS ${MACOS_HOSTFS_HEADERS})
 	list(APPEND PLATFORM_FILESYSTEM_SOURCES ${MACOS_HOSTFS_SOURCES})
+
+	if (ENABLE_NETWORKING)
+		# If networking is configured, add the platform-specific network sources.
+		list(APPEND PLATFORM_SOURCES ${MACOS_NETWORK_SOURCES})
+
+		source_group("Header Files/Slirp" FILES ${SLIRP_HEADERS})
+                source_group("Source Files/Slirp" FILES ${SLIRP_SOURCES})
+
+		# Define supported networking types.
+		add_compile_definitions(FEATURE_NETWORKING_NAT)
+	endif()
 	
 	# Set the file to use for the bundle icons.
 	set(MACOSX_BUNDLE_ICON_FILE platform/macosx/rpcemu.icns)
@@ -400,29 +452,21 @@ if (APPLE)
 	set_source_files_properties(${MACOS_BUNDLE_ICONS} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 	
 	# Add the PNG icon.
-	set(MACOS_APPLICATION_ICON "qt6/rpcemu-icon.png")
+	set(MACOS_APPLICATION_ICON "presentation/rpcemu-icon.png")
 	set_source_files_properties(${MACOS_APPLICATION_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 	
 	list(APPEND PLATFORM_SOURCES ${MACOS_BUNDLE_ICONS} ${MACOS_APPLICATION_ICON})
-	
-	if (ENABLE_NETWORKING)
-		# If networking is configured, add the platform-specific network sources.
-		list(APPEND PLATFORM_SOURCES ${MACOS_NETWORK_SOURCES})
-
-		source_group("Header Files/Slirp" FILES ${SLIRP_HEADERS})
-                source_group("Source Files/Slirp" FILES ${SLIRP_SOURCES})
-	endif()
 
 	# Define the target executables.
 	rpcemu_add_executables()
 
 	# Configure the targets.
 	if (NOT DISABLE_INTERPRETER)
-		rpcemu_configure_macos_target("qt6-interpreter" "RPCEmu-Interpreter" "x86_64;arm64")
+		rpcemu_configure_macos_target("rpcemu-interpreter" "RPCEmu-Interpreter" "x86_64;arm64")
 	endif()
 	
 	if (NOT DISABLE_RECOMPILER)
-		rpcemu_configure_macos_target("qt6-recompiler" "RPCEmu-Recompiler" x86_64)
+		rpcemu_configure_macos_target("rpcemu-recompiler" "RPCEmu-Recompiler" x86_64)
 	endif()
 elseif (LINUX)
 	# Set up builds for Linux.
@@ -446,6 +490,11 @@ elseif (LINUX)
 	if (ENABLE_NETWORKING)
 		# If networking is configured, add the platform-specific network sources.
 		list(APPEND PLATFORM_SOURCES ${LINUX_NETWORK_SOURCES})
+
+		# Define supported networking types.
+		add_compile_definitions(FEATURE_NETWORKING_BRIDGE)
+		add_compile_definitions(FEATURE_NETWORKING_NAT)
+		add_compile_definitions(FEATURE_NETWORKING_TUNNELLING)
 	endif()
 	
 	# Add the relevant recompiler files for 32-bit or 64-bit.
@@ -462,11 +511,11 @@ elseif (LINUX)
 	
 	# Configure the targets.
 	if (NOT DISABLE_INTERPRETER)
-		rpcemu_configure_linux_target("qt6-interpreter" "rpcemu-interpreter")
+		rpcemu_configure_linux_target("rpcemu-interpreter" "rpcemu-interpreter")
 	endif()
 	
 	if (NOT DISABLE_RECOMPILER)
-		rpcemu_configure_linux_target("qt6-recompiler" "rpcemu-recompiler")
+		rpcemu_configure_linux_target("rpcemu-recompiler" "rpcemu-recompiler")
 	endif()
 elseif (WIN32)
 	# Set up builds for Windows.
@@ -495,6 +544,10 @@ elseif (WIN32)
 	if (ENABLE_NETWORKING)
 		# If networking is configured, add the platform-specific network sources.
 		list(APPEND PLATFORM_SOURCES ${WIN32_NETWORK_SOURCES})
+
+		# Define supported networking types.
+		add_compile_definitions(FEATURE_NETWORKING_BRIDGE)
+		add_compile_definitions(FEATURE_NETWORKING_NAT)
 	endif()
 	
 	# Define the target executables.
@@ -502,10 +555,10 @@ elseif (WIN32)
 	
 	# Configure the targets.
 	if (NOT DISABLE_INTERPRETER)
-		rpcemu_configure_win_target("qt6-interpreter" "RPCEmu-Interpreter")
+		rpcemu_configure_win_target("rpcemu-interpreter" "RPCEmu-Interpreter")
 	endif()
 	
 	if (NOT DISABLE_RECOMPILER)
-		rpcemu_configure_win_target("qt6-recompiler" "RPCEmu-Recompiler")
+		rpcemu_configure_win_target("rpcemu-recompiler" "RPCEmu-Recompiler")
 	endif()
 endif()

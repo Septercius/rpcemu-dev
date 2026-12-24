@@ -201,24 +201,24 @@ void network_plt_setirqstatus(uint32_t address)
 
 int network_plt_init(void)
 {
-    if (config.network_type == NetworkType::IPTunnelling)
+    if (configuration.network_type == NetworkType::IPTunnelling)
     {
         error("IP Tunnelling networking is not supported on Windows");
         return 0;
     }
 
-    if (config.bridgename == NULL)
+    if (strlen(configuration.bridge_name) == 0)
     {
         error("Bridge name not configured");
         return 0;
     }
 
-    if (config.macaddress)
+    if (strlen(configuration.mac_address) > 0)
     {
         // Parse supplied MAC address
-        if (!network_macaddress_parse(config.macaddress, network_hwaddr))
+        if (!network_macaddress_parse(configuration.mac_address, network_hwaddr))
         {
-            error("Unable to parse '%s' as a MAC address", config.macaddress);
+            error("Unable to parse '%s' as a MAC address", configuration.mac_address);
             return 0;
         }
     }
@@ -232,7 +232,7 @@ int network_plt_init(void)
         network_hwaddr[5] = 0x06;
     }
 
-    tap_handle = tap_init(config.bridgename);
+    tap_handle = tap_init(configuration.bridge_name);
     if (tap_handle == NULL)
     {
         return 0;
