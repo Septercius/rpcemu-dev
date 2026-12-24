@@ -103,15 +103,15 @@ static int tun_alloc(void)
 
     assert(configuration.network_type == NetworkType::EthernetBridging || configuration.network_type == NetworkType::IPTunnelling);
 
-    if (configuration.network_type == NetworkType::IPTunnelling && configuration.ipaddress == NULL)
+    if (configuration.network_type == NetworkType::IPTunnelling && strlen(configuration.ip_address) > 0)
     {
         error("IP address not configured");
         return -1;
     }
 
-    if (configuration.network_type == NetworkType::EthernetBridging && configuration.bridgename == NULL)
+    if (configuration.network_type == NetworkType::EthernetBridging && strlen(configuration.bridge_name) > 0)
     {
-        error("Network Bridgename not configured");
+        error("Network bridge name not configured");
         return -1;
     }
 
