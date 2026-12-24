@@ -95,29 +95,29 @@ macro(rpcemu_configure_macos_target NAME APPNAME ARCHITECTURE)
 endmacro(rpcemu_configure_macos_target)
 
 # Configure a target for Windows.
-macro(rpcemu_configure_win_target TARGET APPNAME)
+macro(rpcemu_configure_win_target NAME APPNAME)
 	# Set includes.
 	rpcemu_add_common_includes(${NAME})
 	target_include_directories(${NAME} PRIVATE platform/win)
 	
 	# Add QT6 modules.
-	rpcemu_target_add_qt(${TARGET})
+	rpcemu_target_add_qt(${NAME})
 	
 	# Set linking options.
-	target_link_options(${TARGET} PRIVATE -Wl,--nxcompat)
+	target_link_options(${NAME} PRIVATE -Wl,--nxcompat)
 	
 	if (ENABLE_NETWORKING)
-		target_link_libraries(${TARGET} PRIVATE -liphlpapi -lws2_32)
-		target_include_directories(${TARGET} PRIVATE slirp)
+		target_link_libraries(${NAME} PRIVATE -liphlpapi -lws2_32)
+		target_include_directories(${NAME} PRIVATE slirp)
 	endif()
 	
 	if (ENABLE_DEBUG)
 		add_compile_definitions(_DEBUG)
-		set_target_properties(${TARGET} PROPERTIES
+		set_target_properties(${NAME} PROPERTIES
 			OUTPUT_NAME ${APPNAME}-Debug
 		)
 	else()
-		set_target_properties(${TARGET} PROPERTIES
+		set_target_properties(${NAME} PROPERTIES
 			OUTPUT_NAME ${APPNAME}
 		)
 	endif()
