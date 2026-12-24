@@ -101,15 +101,15 @@ static int tun_alloc(void)
     int fd;
     int sd;
 
-    assert(config.network_type == NetworkType::EthernetBridging || config.network_type == NetworkType::IPTunnelling);
+    assert(configuration.network_type == NetworkType::EthernetBridging || configuration.network_type == NetworkType::IPTunnelling);
 
-    if (config.network_type == NetworkType::IPTunnelling && config.ipaddress == NULL)
+    if (configuration.network_type == NetworkType::IPTunnelling && configuration.ipaddress == NULL)
     {
         error("IP address not configured");
         return -1;
     }
 
-    if (config.network_type == NetworkType::EthernetBridging && config.bridgename == NULL)
+    if (configuration.network_type == NetworkType::EthernetBridging && configuration.bridgename == NULL)
     {
         error("Network Bridgename not configured");
         return -1;
@@ -138,19 +138,19 @@ static int tun_alloc(void)
         return -1;
     }
 
-    if (config.network_type == NetworkType::IPTunnelling)
+    if (configuration.network_type == NetworkType::IPTunnelling)
     {
         addr = (struct sockaddr_in *) (&ifr.ifr_addr);
         addr->sin_family = AF_INET;
         addr->sin_port = 0;
-        inet_aton(config.ipaddress, &(addr->sin_addr));
+        inet_aton(configuration.ip_address, &(addr->sin_addr));
         if (ioctl(sd, SIOCSIFADDR, &ifr) == -1)
         {
             error("Error assigning %s addr: %s", ifr.ifr_name, strerror(errno));
             return -1;
         }
     }
-    else if (config.network_type == NetworkType::EthernetBridging)
+    else if (configuration.network_type == NetworkType::EthernetBridging)
     {
         struct ifreq brifr;
 
@@ -159,7 +159,7 @@ static int tun_alloc(void)
             error("Error interface index for %s: %s", ifr.ifr_name, strerror(errno));
             return -1;
         }
-        strncpy(brifr.ifr_name, config.bridgename, IFNAMSIZ);
+        strncpy(brifr.ifr_name, configuration.bridge_name, IFNAMSIZ);
         brifr.ifr_name[IFNAMSIZ - 1] = '\0';
         brifr.ifr_ifindex = ifr.ifr_ifindex;
         if (ioctl(sd, SIOCBRADDIF, &brifr) == -1)
@@ -184,12 +184,12 @@ static int tun_alloc(void)
         return -1;
     }
 
-    if (config.macaddress != NULL)
+    if (strlen(configuration.mac_address) > 0)
     {
         // Parse supplied MAC address
-        if (!network_macaddress_parse(config.macaddress, network_hwaddr))
+        if (!network_macaddress_parse(configuration.mac_address, network_hwaddr))
         {
-            error("Unable to parse '%s' as a MAC address", config.macaddress);
+            error("Unable to parse '%s' as a MAC address", configuration.mac_address);
             return -1;
         }
     }
@@ -449,7 +449,7 @@ int network_plt_init(void)
        for both of them */
     if (getuid() == 0 || geteuid() == 0)
     { /* Running as root */
-        const char *user = config.username;
+        const char *user = configuration.user_name;
         uid_t uid = 0;
         gid_t gid = 0;
 

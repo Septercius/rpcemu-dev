@@ -13,7 +13,7 @@ endmacro(rpcemu_add_platform_bits)
 # Configure a target for Linux.
 macro(rpcemu_configure_linux_target NAME APPNAME)
 	# Set includes.
-	rpcemu_add_common_includes(${TARGET})
+	rpcemu_add_common_includes(${NAME})
 	target_include_directories(${NAME} PRIVATE platform/linux)
 	
 	# Add QT6 modules.

@@ -32,16 +32,19 @@
 #include "mem.h"
 #include "platform-common.h"
 #include "rpcemu.h"
+#include "settings.h"
 #include "sound.h"
 #include "vidc20.h"
 
 static char datadir[PATH_MAX] = "./";
 static char logpath[PATH_MAX] = "";
 
-bool rpcemu_platform_startup(int modifierMask)
+bool rpcemu_platform_startup(StartupModifierKey modifierMask)
 {
+    NOT_USED(modifierMask);
+
     rpcemu_log_information();
-    config_load(&config);
+    config_load(&configuration);
     
     return true;
 }

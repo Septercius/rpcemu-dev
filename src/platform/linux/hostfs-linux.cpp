@@ -266,7 +266,7 @@ void hostfs_read_object_info_platform(const char *host_pathname, risc_os_object_
     if (hostfs_is_systemfile_platform(host_pathname))
     {
         // A system file.  Should it be shown?
-        if (!config.show_system_files)
+        if (!configuration.show_system_files)
         {
             object_info->type = OBJECT_TYPE_NOT_FOUND;
             return;
@@ -275,7 +275,7 @@ void hostfs_read_object_info_platform(const char *host_pathname, risc_os_object_
     else if (hostfs_is_dotfile_platform(host_pathname))
     {
         // A dot file.  Should it be shown?
-        if (!config.show_dot_files)
+        if (!configuration.show_dot_files)
         {
             object_info->type = OBJECT_TYPE_NOT_FOUND;
             return;
@@ -298,7 +298,7 @@ filled in later */
  */
 int hostfs_is_dotfile_platform(const char *hostPath)
 {
-    const char *fileName = path_extract_filename(hostPath);
+    const char *fileName = path_get_filename(hostPath);
     if (fileName[0] == '.')
     {
         return 1;

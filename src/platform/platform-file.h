@@ -19,9 +19,7 @@
 #ifndef PLATFORM_FILE_H
 #define PLATFORM_FILE_H
 
-#if defined(RPCEMU_PLATFORM_LINUX)
-#include "file-linux.h"
-#elif defined(RPCEMU_PLATFORM_MACOS)
+#if defined(RPCEMU_PLATFORM_MACOS)
 #include "file-macosx.h"
 #elif defined(RPCEMU_PLATFORM_WIN32)
 #include "file-win.h"
