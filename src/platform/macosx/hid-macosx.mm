@@ -27,8 +27,7 @@
 
 #include "keyboard-macosx.h"
 #include "keyboard.h"
-
-#define UNUSED(x) (void) (x)
+#include "rpcemu.h"
 
 static IOHIDManagerRef hidManager = NULL;
 
@@ -62,8 +61,8 @@ CFDictionaryRef createHIDDeviceMatchingDictionary(uint32 usagePage, uint32 usage
 
 void processHIDCallback(void *context, IOReturn result, void *sender, IOHIDValueRef value)
 {
-    UNUSED(result);
-    UNUSED(sender);
+    NOT_USED(result);
+    NOT_USED(sender);
 
     if (context != hidManager)
     {

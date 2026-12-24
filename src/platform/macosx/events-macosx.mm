@@ -18,8 +18,6 @@
  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-#define UNUSED(x) (void) (x)
-
 #include <cstddef>
 #include <cstdint>
 
@@ -28,6 +26,7 @@
 #include <IOKit/hid/IOHIDLib.h>
 
 #include "events-macosx.h"
+#include "keyboard-macosx.h"
 #include "rpcemu.h"
 
 NativeEvent *handle_native_event(void *message)
@@ -40,15 +39,14 @@ NativeEvent *handle_native_event(void *message)
     // Only handle flags changed events, which are raised for modifier key changes.
     if (event.type == NSEventTypeFlagsChanged)
     {
-        result->eventType = nativeEventTypeModifiersChanged;
+        result->eventType = NativeEventType::ModifiersChanged;
         result->modifierMask = event.modifierFlags;
-        result->processed = 1;
-    }
-    else
-    {
-        result->processed = 0;
+        result->processed = true;
+        
+        return result;
     }
 
-    // Return zero if the event is not handled here.
+    // The event was not of interest, so need not be processed.
+    result->processed = false;
     return result;
 }

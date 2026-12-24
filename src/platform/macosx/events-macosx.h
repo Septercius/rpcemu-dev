@@ -21,15 +21,15 @@
 #ifndef EVENTS_MACOSX_H
 #define EVENTS_MACOSX_H
 
-enum NativeEventType
+enum class NativeEventType
 {
-    nativeEventTypeModifiersChanged = 1
+    ModifiersChanged = 1
 };
 
 struct NativeEvent
 {
     bool processed;
-    int eventType;
+    NativeEventType eventType;
     unsigned long modifierMask;
 };
 

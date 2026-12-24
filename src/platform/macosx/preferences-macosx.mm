@@ -18,8 +18,6 @@
  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-#define UNUSED(x) (void) (x)
-
 #include <dirent.h>
 #include <cstddef>
 #include <cstdint>

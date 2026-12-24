@@ -111,7 +111,15 @@ struct FormatDetails
 };
 
 /* This array must be kept in sync with the disc_format enumeration */
-static const FormatDetails formats[] = { { "ADFS D/E 800KB", "adf", 2, 80, 5, 1024, 0, 2 }, { "ADFS F 1600KB", "adf", 2, 80, 10, 1024, 0, 0 }, { "ADFS L 640KB", "adl", 2, 80, 16, 256, 0, 2 }, { "DOS 360KB", "img", 2, 40, 9, 512, 1, 2 }, { "DOS 720KB", "img", 2, 80, 9, 512, 1, 2 }, { "DOS 1440KB", "img", 2, 80, 18, 512, 1, 0 } };
+static const FormatDetails formats[] = 
+{
+    { "ADFS D/E 800KB", "adf", 2, 80, 5, 1024, 0, 2 },
+    { "ADFS F 1600KB", "adf", 2, 80, 10, 1024, 0, 0 },
+    { "ADFS L 640KB", "adl", 2, 80, 16, 256, 0, 2 },
+    { "DOS 360KB", "img", 2, 40, 9, 512, 1, 2 },
+    { "DOS 720KB", "img", 2, 80, 9, 512, 1, 2 },
+    { "DOS 1440KB", "img", 2, 80, 18, 512, 1, 0 }
+};
 
 int fdccallback = 0;
 int motoron = 0;

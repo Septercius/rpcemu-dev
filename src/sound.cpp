@@ -61,7 +61,7 @@ void sound_init(void)
  */
 void sound_restart(void)
 {
-    assert(config.soundenabled);
+    assert(configuration.sound_enabled);
 
     /* Pass the call on to the platform specific code */
     plt_sound_restart();
@@ -72,7 +72,7 @@ void sound_restart(void)
  */
 void sound_pause(void)
 {
-    assert(!config.soundenabled);
+    assert(!configuration.sound_enabled);
 
     /* Pass the call on to the platform specific code */
     plt_sound_pause();
@@ -177,7 +177,7 @@ void sound_buffer_update(void)
     {
         if (plt_sound_buffer_free() >= (BUFFERLENBYTES))
         {
-            if (config.soundenabled)
+            if (configuration.sound_enabled)
             {
                 plt_sound_buffer_play(samplefreq, (const char *) bigsoundbuffer[bigsoundbuffertail], BUFFERLENBYTES); // write one buffer
             }
