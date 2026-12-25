@@ -393,7 +393,7 @@ static void loadhd(int d, const char *filename)
 {
     char imagepath[PATH_MAX];
     
-    path_append_data(imagepath, filename);
+    Path::makeFilePath(imagepath, DataDirectory::TopLevel, filename);
 
     if (ide.hdfile[d] == NULL)
     {

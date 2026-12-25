@@ -23,18 +23,40 @@
 
 #include <stdbool.h>
 
-extern void path_append(char *buffer, const char *path);
-extern void path_append_data(char *buffer, const char *path);
+class QDir;
 
-extern bool path_directory_exists(const char *path);
-extern bool path_file_exists(const char *path);
+enum class DataDirectory
+{
+    TopLevel = 0,
+    NetRom = 1,
+    PoduleRom = 2,
+    Rom = 3
+};
 
-extern const char *path_get_extension(const char *path);
-extern const char *path_get_filename(const char *path);
+class Path
+{
+    
+public:
+    static void append(char *buffer, const char *path);
+    
+    static bool directoryExists(const char *path);
+    static bool fileExists(const char *path);
+    
+    static const char* extension(const char *path);
+    static const char* fileName(const char *path);
+    
+    static void join(char *buffer, const char *left, const char *right);
+    
+    static void makeAbsolute(char *buffer, const char *path);
+    static void makeDirectoryPath(char *buffer, DataDirectory directory);
+    static void makeFilePath(char *buffer, DataDirectory directory, const char *fileName);
+    static void makeHostFSPath(char *buffer, const char *path);
+    static void makeHostFSPath(char *buffer, const char *left, const char *right);
+    
+private:
+    
+    static QDir resolvePath(DataDirectory directory);
 
-extern void path_join(char *buffer, const char *left, const char *right);
-extern void path_join_data(char *buffer, const char *left, const char *right);
-
-extern void path_make_absolute(char *buffer, const char *path);
+};
 
 #endif

@@ -178,7 +178,7 @@ void HostFSDialog::done(int r)
             ba = str.toUtf8();
             strcpy(path, ba.data());
 
-            path_make_absolute(absolutePath, path);
+            Path::makeAbsolute(absolutePath, path);
 
             // Does the path exist?
             if (stat(absolutePath, &info) != 0)
@@ -235,7 +235,7 @@ void HostFSDialog::dialogAccepted()
             ba = str.toUtf8();
             
             strncpy(drive->host_path, ba.constData(), PATH_MAX);
-            path_make_absolute(drive->resolved_host_path, drive->host_path);
+            Path::makeAbsolute(drive->resolved_host_path, drive->host_path);
         }
     }
 

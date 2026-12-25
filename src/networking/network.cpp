@@ -65,8 +65,7 @@ static void makechunk(uint8_t type, uint32_t filebase, uint32_t size)
 }
 
 /**
- * Create the network podule ROM consisting of a description string and a
- * driver module
+ * Create the network podule ROM consisting of a description string and a driver module
  */
 static void network_rom_init(void)
 {
@@ -78,8 +77,8 @@ static void network_rom_init(void)
     chunkbase = 0x10;
     filebase = chunkbase + (8 * 2) + 4;                           // required size for two entries
     poduleromsize = filebase + ((sizeof(description) + 3) & ~3u); // Word align description string
-
-    path_join_data(filename, "netroms", "EtherRPCEm,ffa");
+    
+    Path::makeFilePath(filename, DataDirectory::NetRom, "EtherRPCEm,ffa");
     rpclog("network_rom_init: Attempting to load Ethernet ROM from '%s'\n", filename);
 
     // Add on size for driver module if it can be opened successfully
@@ -107,7 +106,7 @@ static void network_rom_init(void)
     romdata = (uint8_t *) calloc(poduleromsize, 1);
     if (romdata == NULL)
     {
-        fatal("Out of Memory");
+        fatal("Out of memory");
     }
 
     romdata[0] = 0; // Acorn comformant card, EcID = 0 = EcID is extended (8 bytes)

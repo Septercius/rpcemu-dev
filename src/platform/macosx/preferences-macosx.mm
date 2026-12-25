@@ -53,7 +53,7 @@ bool preferences_init(char *folderPath)
         const char *str = [dataDirectory UTF8String];
         
         // Check the folder exists.
-        if (path_directory_exists(str))
+        if (Path::directoryExists(str))
         {
             strcpy(folderPath, str);
             return true;
