@@ -20,11 +20,10 @@
 
 /* IDE emulation */
 
-void callbackide(void);
-
 #define _LARGEFILE_SOURCE
 #define _LARGEFILE64_SOURCE
 #define _GNU_SOURCE
+
 #include <cerrno>
 #include <cinttypes>
 #include <cstdint>
@@ -34,6 +33,7 @@ void callbackide(void);
 #include <sys/types.h>
 
 #include "arm.h"
+#include "drive-limits.h"
 #include "ide.h"
 #include "iomd.h"
 #include "mem.h"
@@ -42,70 +42,144 @@ void callbackide(void);
 #include "rpcemu.h"
 #include "vidc20.h"
 
-/* Bits of 'atastat' */
-#define ERR_STAT 0x01
-#define DRQ_STAT 0x08 /* Data request */
-#define READY_STAT 0x40
-#define BUSY_STAT 0x80
+/* Sector limit. */
+constexpr int kIDESectorLimit = 0x0FFFFFFF;
 
-/* Bits of 'error' */
-#define ABRT_ERR 0x04 /* Command aborted */
-#define MCR_ERR 0x08  /* Media change request */
+/* String lengths for the identify block. */
+constexpr int kIdentifyLengthFirmware = 8;
+constexpr int kIdentifyLengthModelNumber = 40;
+constexpr int kIdentifyLengthSerialNumber = 20;
 
-/* ATA Commands */
-#define WIN_SRST 0x08 /* ATAPI Device Reset */
-#define WIN_RECAL 0x10
-#define WIN_RESTORE WIN_RECAL
-#define WIN_READ 0x20   /* 28-Bit Read */
-#define WIN_WRITE 0x30  /* 28-Bit Write */
-#define WIN_VERIFY 0x40 /* 28-Bit Verify */
-#define WIN_FORMAT 0x50
-#define WIN_SEEK 0x70
-#define WIN_SPECIFY 0x91   /* Initialize Drive Parameters */
-#define WIN_PACKETCMD 0xA0 /* Send a packet command. */
-#define WIN_PIDENTIFY 0xA1 /* Identify ATAPI device */
-#define WIN_SETIDLE1 0xE3
-#define WIN_IDENTIFY 0xEC /* Ask drive to identify itself */
+/* Status register bit descriptions. */
+constexpr int kATAStatus_Error = (1 << 0);
+constexpr int kATAStatus_DataRequest = (1 << 3);
+constexpr int kATAStatus_DeviceReady = (1 << 6);
+constexpr int kATAStatus_Busy = (1 << 7);
 
-/* ATAPI Commands */
-#define GPCMD_INQUIRY 0x12
-#define GPCMD_MODE_SELECT_10 0x55
-#define GPCMD_MODE_SENSE_10 0x5a
-#define GPCMD_PAUSE_RESUME 0x4b
-#define GPCMD_PLAY_AUDIO_12 0xa5
-#define GPCMD_READ_CD 0xbe
-#define GPCMD_READ_HEADER 0x44
-#define GPCMD_READ_SUBCHANNEL 0x42
-#define GPCMD_READ_TOC_PMA_ATIP 0x43
-#define GPCMD_REQUEST_SENSE 0x03
-#define GPCMD_SEEK 0x2b
-#define GPCMD_SEND_DVD_STRUCTURE 0xad
-#define GPCMD_SET_SPEED 0xbb
-#define GPCMD_START_STOP_UNIT 0x1b
-#define GPCMD_TEST_UNIT_READY 0x00
+/* Error register bit descriptions. */
+constexpr int kATAError_Abort = (1 << 2);
+constexpr int kATAError_MediaChangeRequested = (1 << 3);
 
-/* Mode page codes for mode sense/set */
-#define GPMODE_R_W_ERROR_PAGE 0x01
-#define GPMODE_CDROM_PAGE 0x0d
-#define GPMODE_CAPABILITIES_PAGE 0x2a
-#define GPMODE_ALL_PAGES 0x3f
+/* ATA commands. */
+constexpr int kATACommand_SoftReset = 0x08;
+constexpr int kATACommand_Recalibrate = 0x10;
+constexpr int kATACommand_ReadSectors28 = 0x20;
+constexpr int kATACommand_WriteSectors28 = 0x30;
+constexpr int kATACommand_VerifySectors28 = 0x40;
+constexpr int kATACommand_Format = 0x50;
+constexpr int kATACommand_Seek = 0x70;
+constexpr int kATACommand_InitialiseDeviceParameters = 0x91;
+constexpr int kATACommand_Packet = 0xA0;
+constexpr int kATACommand_IdentifyPacketDevice = 0xA1;
+constexpr int kATACommand_Idle = 0xE3;
+constexpr int kATACommand_IdentifyDevice = 0xEC;
 
-/* ATAPI Sense Keys */
-#define SENSE_NONE 0
-#define SENSE_NOT_READY 2
-#define SENSE_ILLEGAL_REQUEST 5
-#define SENSE_UNIT_ATTENTION 6
+/* ATA device diagnostics. */
+constexpr unsigned char kATADeviceDiagnostic_ZeroFailOnePass = 0x00;
+constexpr unsigned char kATADeviceDiagnostic_ZeroPassOnePass = 0x01;
+constexpr unsigned char kATADeviceDiagnostic_ZeroFailOneFail = 0x80;
+constexpr unsigned char kATADeviceDiagnostic_ZeroPassOneFail = 0x81;
 
-/* ATAPI Additional Sense Codes */
-#define ASC_ILLEGAL_OPCODE 0x20
-#define ASC_MEDIUM_NOT_PRESENT 0x3a
+/* Offsets into the identify block. */
+constexpr int kATAIdentifyOffset_GeneralConfiguration = 0;
+constexpr int kATAIdentifyOffset_Cylinders = 1;
+constexpr int kATAIdentifyOffset_Heads = 3;
+constexpr int kATAIdentifyOffset_Sectors = 6;
+constexpr int kATAIdentifyOffset_SerialNumber = 10;
+constexpr int kATAIdentifyOffset_Firmware = 23;
+constexpr int kATAIdentifyOffset_ModelNumber = 27;
+constexpr int kATAIdentifyOffset_Capabilities49 = 49;
+constexpr int kATAIdentifyOffset_Capabilities50 = 50;
+constexpr int kATAIdentifyOffset_FieldsValid = 53;
+constexpr int kATAIdentifyOffset_CurrentCylinders = 54;
+constexpr int kATAIdentifyOffset_CurrentHeads = 55;
+constexpr int kATAIdentifyOffset_CurrentSectors = 56;
+constexpr int kATAIdentifyOffset_SectorCapacityLow = 57;
+constexpr int kATAIdentifyOffset_SectorCapacityHigh = 58;
+constexpr int kATAIdentifyOffset_AddressableSectorsLow = 60;
+constexpr int kATAIdentifyOffset_AddressableSectorsHigh = 61;
+constexpr int kATAIdentifyOffset_VersionMajor = 80;
+constexpr int kATAIdentifyOffset_VersionMinor = 81;
+constexpr int kATAIdentifyOffset_Features82 = 82;
+constexpr int kATAIdentifyOffset_Features83 = 83;
+constexpr int kATAIdentifyOffset_Features84 = 84;
+constexpr int kATAIdentifyOffset_Features85 = 85;
+constexpr int kATAIdentifyOffset_Features87 = 87;
+constexpr int kATAIdentifyOffset_UltraDMAModes = 88;
+constexpr int kATAIdentifyOffset_HardwareResetResult = 93;
 
-/* Tell RISC OS that we have a 4x CD-ROM drive (600kb/sec data, 706kb/sec raw).
-   Not that it means anything */
-#define CDROM_SPEED 706
+/* ATA features (word 82 of identify block). */
+constexpr int kATAIdentifyFeature82Flags_SupportsDeviceReset = (1 << 9);
 
-/** Evaluate to non-zero if the currently selected drive is an ATAPI device */
-#define IDE_DRIVE_IS_CDROM(ide) (configuration.cdrom_enabled && (ide.drive == 1))
+/* ATA features (word 83 of identify block). */
+constexpr int kATAIdentifyFeature83Flags_Mandatory = (1 << 14);
+
+/* ATA features (word 84 of identify block). */
+constexpr int kATAIdentifyFeature84Flags_Mandatory = (1 << 14);
+
+/* ATA features (word 85 of identify block). */
+constexpr int kATAIdentifyFeature85Flags_SupportsDeviceReset = (1 << 9);
+
+/* ATA features (word 87 of identify block). */
+constexpr int kATAIdentifyFeature87Flags_Mandatory = (1 << 14);
+
+/* ATA capabilities (word 49 of identify block). */
+constexpr int kATAIdentifyCapability49Flags_Mandatory = (1 << 9);
+
+/* ATA capabilities (word 50 of identify block). */
+constexpr int kATAIdentifyCapability50Flags_Mandatory = (1 << 9);
+
+/* General configurations for the identify block. */
+constexpr int kATAIdentifyConfiguration_ATADevice = (1 << 15);
+constexpr int kATAIdentifyConfiguration_Removable = (1 << 7);
+
+/* Major version numbers for the identify block. */
+constexpr int kATAIdentifyMajorVersion_7 = (1 << 7);
+
+/* Minor version numbers for the identify block. */
+constexpr int kATAIdentifyMinorVersion_ATA1532D = 0x21;
+
+/* Ultra DMA modes for the identify block. */
+constexpr int kATAUltraDMAMode_6 = (1 << 6);
+
+/* Hardware reset results for the identify block. */
+constexpr int kATAHardwareResetResult_Mandatory = (1 << 14);
+
+/* ATAPI commands. */
+constexpr int kATAPICommand_TestUnitReady = 0x00;
+constexpr int kATAPICommand_RequestSense = 0x03;
+constexpr int kATAPICommand_Inquiry = 0x12;
+constexpr int kATAPICommand_StartStopUnit = 0x1B;
+constexpr int kATAPICommand_Seek10 = 0x2B;
+constexpr int kATAPICommand_ReadSubChannel = 0x42;
+constexpr int kATAPICommand_ReadTOCPMAATIP = 0x43;
+constexpr int kATAPICommand_ReadHeader = 0x44;
+constexpr int kATAPICommand_PauseResume = 0x4B;
+constexpr int kATAPICommand_ModeSelect10 = 0x55;
+constexpr int kATAPICommand_ModeSense10 = 0x5A;
+constexpr int kATAPICommand_PlayAudio12 = 0xA5;
+constexpr int kATAPICommand_SetSpeed = 0xBB;
+constexpr int kATAPICommand_ReadCD = 0xBE;
+constexpr int kATAPICommand_SendDVDStructure = 0xAD;
+
+/* ATAPI page codes for mode sense/set. */
+constexpr int kATAPIModePageCode_RWError = 0x01;
+constexpr int kATAPIModePageCode_CDRom = 0x0D;
+constexpr int kATAPIModePageCode_Capabilities = 0x2A;
+constexpr int kATAPIModePageCode_All = 0x3F;
+
+/* ATAPI sense keys. */
+constexpr int kATAPISenseKey_None = 0;
+constexpr int kATAPISenseKey_NotReady = 2;
+constexpr int kATAPISenseKey_IllegalRequest = 5;
+constexpr int kATAPISenseKey_UnitAttention  = 6;
+
+/* ATAPI additional sense codes. */
+constexpr int kATAPIAdditionalSenseCode_IllegalOpCode = 0x20;
+constexpr int kATAPIAdditionalSenseCode_MediumNotPresent = 0x3A;
+
+/* CD-ROM speed (600KB/sec data, 706KB/sec raw). */
+constexpr int kATAPISpeed_CDROM = 706;
 
 ATAPI *atapi;
 int idecallback = 0;
@@ -146,18 +220,45 @@ static inline void ide_irq_lower(void)
     updateirqs();
 }
 
+static unsigned char ide_get_diagnostics(void)
+{
+    bool hasZero = (ide.hdfile[0] != nullptr);
+    bool hasOne = (ide.hdfile[1] != nullptr);
+    
+    if (!hasZero && hasOne)
+    {
+        // Drive 5 only.
+        return kATADeviceDiagnostic_ZeroFailOnePass;
+    }
+    else if (hasZero && !hasOne)
+    {
+        // Drive 4 only.
+        return kATADeviceDiagnostic_ZeroPassOneFail;
+    }
+    else if (hasZero && hasOne)
+    {
+        // Both drive 4 and 5.
+        return kATADeviceDiagnostic_ZeroPassOnePass;
+    }
+    
+    // Neither drive is present.
+    return kATADeviceDiagnostic_ZeroFailOneFail;
+}
+
 /**
  * Copy a string into a buffer, padding with spaces, and placing characters as
  * if they were packed into 16-bit values, stored little-endian.
  *
- * @param str Destination buffer
+ * @param buf Destination buffer
+ * @param offset Offset into the buffer
  * @param src Source string
  * @param len Length of destination buffer to fill in. Strings shorter than
  *            this length will be padded with spaces.
  */
-static void ide_padstr(char *str, const char *src, int len)
+static void ide_padstr(uint16_t *buf, int offset, const char *src, int len)
 {
     int i, v;
+    char *str = (char *) (buf + offset);
 
     for (i = 0; i < len; i++)
     {
@@ -204,17 +305,41 @@ static void ide_padstr8(uint8_t *buf, int buf_size, const char *src)
  */
 static void ide_identify(void)
 {
+    uint32_t total_sectors = kIDEGeometryCylinders * kIDEGeometryHeads * kIDEGeometrySectors;
+    if (total_sectors > kIDESectorLimit)
+    {
+        total_sectors = kIDESectorLimit;
+    }
+    
     memset(ide.buffer, 0, 512);
+    
+    ide.buffer[kATAIdentifyOffset_GeneralConfiguration] = kATAIdentifyConfiguration_ATADevice;
+    ide.buffer[kATAIdentifyOffset_Cylinders] = kIDEGeometryCylinders;
+    ide.buffer[kATAIdentifyOffset_Heads] = kIDEGeometryHeads;
+    ide.buffer[kATAIdentifyOffset_Sectors] = kIDEGeometrySectors;
+    ide.buffer[kATAIdentifyOffset_Capabilities49] = kATAIdentifyCapability49Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_Capabilities50] = kATAIdentifyCapability50Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_CurrentCylinders] = kIDEGeometryCylinders;
+    ide.buffer[kATAIdentifyOffset_CurrentHeads] = kIDEGeometryHeads;
+    ide.buffer[kATAIdentifyOffset_CurrentSectors] = kIDEGeometrySectors;
+    ide.buffer[kATAIdentifyOffset_SectorCapacityLow] = (total_sectors & 0xFFFF);
+    ide.buffer[kATAIdentifyOffset_SectorCapacityHigh] = (total_sectors >> 16) & 0xFFFF;
+    ide.buffer[kATAIdentifyOffset_AddressableSectorsLow] = (total_sectors & 0xFFFF);
+    ide.buffer[kATAIdentifyOffset_AddressableSectorsHigh] = (total_sectors >> 16) & 0xFFFF;
+    ide.buffer[kATAIdentifyOffset_VersionMajor] = kATAIdentifyMajorVersion_7;
+    ide.buffer[kATAIdentifyOffset_VersionMinor] = kATAIdentifyMinorVersion_ATA1532D;
+    ide.buffer[kATAIdentifyOffset_Features82] = kATAIdentifyFeature82Flags_SupportsDeviceReset;
+    ide.buffer[kATAIdentifyOffset_Features83] = kATAIdentifyFeature83Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_Features84] = kATAIdentifyFeature84Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_Features85] = kATAIdentifyFeature85Flags_SupportsDeviceReset;
+    ide.buffer[kATAIdentifyOffset_Features87] = kATAIdentifyFeature87Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_UltraDMAModes] = kATAUltraDMAMode_6;
+    ide.buffer[kATAIdentifyOffset_HardwareResetResult] = kATAHardwareResetResult_Mandatory;
+    
+    ide_padstr(ide.buffer, kATAIdentifyOffset_SerialNumber, "", kIdentifyLengthSerialNumber);
+    ide_padstr(ide.buffer, kATAIdentifyOffset_Firmware, "v1.0", kIdentifyLengthFirmware);
+    ide_padstr(ide.buffer, kATAIdentifyOffset_ModelNumber, "RPCEmuHD", kIdentifyLengthModelNumber);
 
-    // ide.buffer[1] = 101; /* Cylinders */
-    ide.buffer[1] = 65535;                                  /* Cylinders */
-    ide.buffer[3] = 16;                                     /* Heads */
-    ide.buffer[6] = 63;                                     /* Sectors */
-    ide_padstr((char *) (ide.buffer + 10), "", 20);         /* Serial Number */
-    ide_padstr((char *) (ide.buffer + 23), "v1.0", 8);      /* Firmware */
-    ide_padstr((char *) (ide.buffer + 27), "RPCEmuHD", 40); /* Model */
-                                                            //	ide.buffer[49] = 0x200; /* LBA supported */
-    ide.buffer[50] = 0x4000;                                /* Capabilities */
 }
 
 /**
@@ -223,12 +348,14 @@ static void ide_identify(void)
 static void ide_atapi_identify(void)
 {
     memset(ide.buffer, 0, 512);
-
-    ide.buffer[0] = 0x8000 | (5 << 8) | 0x80;               /* ATAPI device, CD-ROM drive, removable media */
-    ide_padstr((char *) (ide.buffer + 10), "", 20);         /* Serial Number */
-    ide_padstr((char *) (ide.buffer + 23), "v1.0", 8);      /* Firmware */
-    ide_padstr((char *) (ide.buffer + 27), "RPCEmuCD", 40); /* Model */
-    ide.buffer[49] = 0x200;                                 /* LBA supported */
+    
+    ide.buffer[kATAIdentifyOffset_GeneralConfiguration] = kATAIdentifyConfiguration_ATADevice | kATAIdentifyConfiguration_Removable;
+    ide.buffer[kATAIdentifyOffset_Capabilities49] = kATAIdentifyCapability49Flags_Mandatory;
+    ide.buffer[kATAIdentifyOffset_Capabilities50] = kATAIdentifyCapability50Flags_Mandatory;
+    
+    ide_padstr(ide.buffer, kATAIdentifyOffset_SerialNumber, "", kIdentifyLengthSerialNumber);
+    ide_padstr(ide.buffer, kATAIdentifyOffset_Firmware, "v1.0", kIdentifyLengthFirmware);
+    ide_padstr(ide.buffer, kATAIdentifyOffset_ModelNumber, "RPCEmuCD", kIdentifyLengthModelNumber);
 }
 
 /**
@@ -243,7 +370,7 @@ static uint32_t ide_atapi_mode_sense(uint32_t pos)
     uint8_t *buf = (uint8_t *) ide.buffer;
 
     /* &01 - Read error recovery */
-    buf[pos++] = GPMODE_R_W_ERROR_PAGE;
+    buf[pos++] = kATAPIModePageCode_RWError;
     buf[pos++] = 6; /* Page length */
     buf[pos++] = 0; /* Error recovery parameters */
     buf[pos++] = 3; /* Read retry count */
@@ -253,7 +380,7 @@ static uint32_t ide_atapi_mode_sense(uint32_t pos)
     buf[pos++] = 0; /* Reserved */
 
     /* &0D - CD-ROM Parameters */
-    buf[pos++] = GPMODE_CDROM_PAGE;
+    buf[pos++] = kATAPIModePageCode_CDRom;
     buf[pos++] = 6; /* Page length */
     buf[pos++] = 0; /* Reserved */
     buf[pos++] = 1; /* Inactivity time multiplier *NEEDED BY RISCOS* value is a guess */
@@ -263,7 +390,7 @@ static uint32_t ide_atapi_mode_sense(uint32_t pos)
     buf[pos++] = 75; /* MSF settings */
 
     /* &2A - CD-ROM capabilities and mechanical status */
-    buf[pos++] = GPMODE_CAPABILITIES_PAGE;
+    buf[pos++] = kATAPIModePageCode_Capabilities;
     buf[pos++] = 0x12; /* Page length */
     buf[pos++] = 0;
     buf[pos++] = 0; /* CD-R methods */
@@ -271,14 +398,14 @@ static uint32_t ide_atapi_mode_sense(uint32_t pos)
     buf[pos++] = 0; /* Some other stuff not supported */
     buf[pos++] = 0; /* Some other stuff not supported (lock state + eject) */
     buf[pos++] = 0; /* Some other stuff not supported */
-    buf[pos++] = (uint8_t) (CDROM_SPEED >> 8);
-    buf[pos++] = (uint8_t) CDROM_SPEED; /* Maximum speed */
+    buf[pos++] = (uint8_t) (kATAPISpeed_CDROM >> 8);
+    buf[pos++] = (uint8_t) kATAPISpeed_CDROM; /* Maximum speed */
     buf[pos++] = 0;
     buf[pos++] = 2; /* Number of audio levels - on and off only */
     buf[pos++] = 0;
     buf[pos++] = 0; /* Buffer size - none */
-    buf[pos++] = (uint8_t) (CDROM_SPEED >> 8);
-    buf[pos++] = (uint8_t) CDROM_SPEED; /* Current speed */
+    buf[pos++] = (uint8_t) (kATAPISpeed_CDROM >> 8);
+    buf[pos++] = (uint8_t) kATAPISpeed_CDROM; /* Current speed */
     buf[pos++] = 0;                     /* Reserved */
     buf[pos++] = 0;                     /* Drive digital format */
     buf[pos++] = 0;                     /* Reserved */
@@ -294,19 +421,41 @@ static off64_t ide_get_sector(void)
 {
     if (ide.lba_cmd[ide.drive] && !ide.skip512[ide.drive])
     {
-        // LBA Addressing
-        // from ATA-3 head is bits 27:24, cyl is 23:8, sec is 7:0
+        // Logical block addressing (LBA).
+        // From ATA-3, head is bits 27:24, cylinder is 23:8, sector is 7:0
         return (off64_t) ((ide.head << 24) | (ide.cylinder << 8) | ide.sector);
     }
     else
     {
-        // CHS Addressing
+        // Cylinder/head/sector addressing (CHS).
         const int heads = ide.hpc[ide.drive];
         const int sectors = ide.spt[ide.drive];
         const int skip = ide.skip512[ide.drive];
 
         return ((((off64_t) ide.cylinder * heads) + ide.head) * sectors) + (ide.sector - 1) + skip;
     }
+}
+
+/**
+ * Returns a boolean indicating whether a drive is a CD-ROM.
+ */
+static inline bool ide_drive_is_cdrom(void)
+{
+    return (ide.drive == 1 && configuration.cdrom_enabled);
+}
+
+/**
+ * Returns a boolean indicating whether a drive is ready.
+ */
+static inline bool ide_drive_ready(void)
+{
+    // Do not allow drive 1 if the CD drive is enabled.
+    if (configuration.cdrom_enabled && ide.drive == 1)
+    {
+        return false;
+    }
+    
+    return ide.hdfile[ide.drive] != nullptr;
 }
 
 /**
@@ -355,7 +504,7 @@ static void ide_image_set_spt_hpc_skip512(FILE *fh, int d)
 
     ide.skip512[d] = 0;
 
-    // Check Wrong Offset first
+    // Check wrong offset first
     fseeko64(fh, 0xfc0, SEEK_SET);
     log2_sec_size = getc(ide.hdfile[d]);
     ide.spt[d] = getc(ide.hdfile[d]);
@@ -370,8 +519,7 @@ static void ide_image_set_spt_hpc_skip512(FILE *fh, int d)
         ide.hpc[d] = getc(ide.hdfile[d]);
         if ((ide.spt[d] == 0 || ide.spt[d] == EOF) || (ide.hpc[d] == 0 || ide.hpc[d] == EOF))
         {
-            // Nothing found at either location, set
-            // sensible defaults
+            // Nothing found at either location, set sensible defaults
             ide.spt[d] = 63;
             ide.hpc[d] = 16;
         }
@@ -442,7 +590,7 @@ void resetide(void)
         }
     }
 
-    ide.atastat = READY_STAT;
+    ide.atastat = kATAStatus_DeviceReady;
     idecallback = 0;
     loadhd(0, "hd4.hdf");
     if (!configuration.cdrom_enabled)
@@ -465,7 +613,6 @@ void writeidew(uint16_t val)
         {
             ide.packetstatus = 5;
             idecallback = 6;
-            //                        rpclog("Packet over!\n");
             ide_irq_lower();
         }
         return;
@@ -474,18 +621,17 @@ void writeidew(uint16_t val)
     {
         return;
     }
-    else if (ide.command == WIN_PACKETCMD && ide.pos >= 0xC)
+    else if (ide.command == kATACommand_Packet && ide.pos >= 0xC)
     {
         ide.pos = 0;
-        ide.atastat = BUSY_STAT;
+        ide.atastat = kATAStatus_Busy;
         ide.packetstatus = 1;
         idecallback = 60;
-        //                rpclog("Packet now waiting!\n");
     }
     else if (ide.pos >= 512)
     {
         ide.pos = 0;
-        ide.atastat = BUSY_STAT;
+        ide.atastat = kATAStatus_Busy;
         idecallback = 0;
         callbackide();
     }
@@ -497,42 +643,49 @@ void writeide(uint16_t addr, uint8_t val)
 
     switch (addr)
     {
-        case 0x1F0: /* Data */
+        case 0x1F0: 
+            /* Data */
             idebufferb[ide.pos++] = val;
             if (ide.pos >= 512)
             {
                 ide.pos = 0;
-                ide.atastat = BUSY_STAT;
+                ide.atastat = kATAStatus_Busy;
                 idecallback = 1000;
             }
-            return;
+            break;
 
-        case 0x1F1: /* Features */
+        case 0x1F1: 
+            /* Features */
             ide.cylprecomp = val;
-            return;
+            break;
 
-        case 0x1F2: /* Sector count */
+        case 0x1F2: 
+            /* Sector count */
             ide.secount = val;
-            return;
+            break;
 
-        case 0x1F3: /* Sector */
+        case 0x1F3: 
+            /* Sector */
             ide.sector = val;
-            return;
+            break;
 
-        case 0x1F4: /* Cylinder low */
+        case 0x1F4: 
+            /* Cylinder low */
             ide.cylinder = (ide.cylinder & 0xFF00) | val;
-            return;
+            break;
 
-        case 0x1F5: /* Cylinder high */
+        case 0x1F5: 
+            /* Cylinder high */
             ide.cylinder = (ide.cylinder & 0xFF) | (val << 8);
-            return;
+            break;
 
-        case 0x1F6: /* Drive/Head */
+        case 0x1F6: 
+            /* Drive/head */
             ide.head = val & 0xF;
             if (((val >> 4) & 1) != ide.drive)
             {
                 idecallback = 0;
-                ide.atastat = READY_STAT;
+                ide.atastat = kATAStatus_DeviceReady;
                 ide.error = 0;
                 ide.secount = 1;
                 ide.sector = 1;
@@ -552,87 +705,97 @@ void writeide(uint16_t addr, uint8_t val)
             {
                 // prm bit 6 is LBA addressing flag, per command
                 ide.lba_cmd[ide.drive] = val & 0x40;
-                rpclog("IDE: Drive %d command using %s\n", ide.drive, ide.lba_cmd[ide.drive] ? "LBA Mode" : "CHS Mode");
+                rpclog("IDE: drive %d command using %s\n", ide.drive, ide.lba_cmd[ide.drive] ? "LBA mode" : "CHS mode");
             }
             ide.pos = 0;
-            ide.atastat = READY_STAT;
-            return;
+            ide.atastat = kATAStatus_DeviceReady;
+            break;
 
-        case 0x1F7: /* Command register */
+        case 0x1F7: 
+            /* Command register */
             ide.command = val;
             ide.error = 0;
             switch (val)
             {
-                case WIN_SRST: /* ATAPI Device Reset */
-                    ide.atastat = READY_STAT;
+                case kATACommand_SoftReset:
+                    ide.atastat = kATAStatus_DeviceReady;
                     idecallback = 100;
-                    return;
+                    break;
 
-                case WIN_RESTORE:
-                case WIN_SEEK:
-                    ide.atastat = READY_STAT;
+                case kATACommand_Recalibrate:
+                case kATACommand_Seek:
+                    ide.atastat = kATAStatus_DeviceReady;
                     idecallback = 100;
-                    return;
+                    break;
 
-                case WIN_READ:
-                    ide.atastat = BUSY_STAT;
-                    idecallback = 200;
-                    return;
+                case kATACommand_ReadSectors28:
+                    // This command in particular seems to cause disc error 22 on RISC OS 5, so process it immediately.
+                    ide.atastat = kATAStatus_Busy;
+                    idecallback = 0;
+                    callbackide();
+                    break;
 
-                case WIN_WRITE:
-                    ide.atastat = DRQ_STAT;
+                case kATACommand_WriteSectors28:
+                    ide.atastat = kATAStatus_DataRequest;
                     ide.pos = 0;
-                    return;
+                    break;
 
-                case WIN_VERIFY:
-                    ide.atastat = BUSY_STAT;
+                case kATACommand_VerifySectors28:
+                    ide.atastat = kATAStatus_Busy;
+                    idecallback = 0;
+                    callbackide();
+                    break;
+
+                case kATACommand_Format:
+                    ide.atastat = kATAStatus_DataRequest;
+                    idecallback = 0;
+                    callbackide();
+                    break;
+
+                case kATACommand_InitialiseDeviceParameters:
+                    ide.atastat = kATAStatus_Busy;
+                    idecallback = 0;
+                    callbackide();
+                    break;
+
+                case kATACommand_IdentifyPacketDevice:
+                case kATACommand_Idle:
+                    ide.atastat = kATAStatus_Busy;
                     idecallback = 200;
-                    return;
+                    break;
 
-                case WIN_FORMAT:
-                    ide.atastat = DRQ_STAT;
-                    //                        idecallback=200;
-                    ide.pos = 0;
-                    return;
-
-                case WIN_SPECIFY: /* Initialize Drive Parameters */
-                    ide.atastat = BUSY_STAT;
+                case kATACommand_IdentifyDevice:
+                    ide.atastat = kATAStatus_Busy;
                     idecallback = 200;
-                    return;
+                    break;
 
-                case WIN_PIDENTIFY: /* Identify Packet Device */
-                case WIN_SETIDLE1:  /* Idle */
-                    ide.atastat = BUSY_STAT;
-                    idecallback = 200;
-                    return;
-
-                case WIN_IDENTIFY: /* Identify Device */
-                    ide.atastat = BUSY_STAT;
-                    idecallback = 200;
-                    return;
-
-                case WIN_PACKETCMD: /* ATAPI Packet */
+                case kATACommand_Packet:
                     ide.packetstatus = 0;
-                    ide.atastat = BUSY_STAT;
+                    ide.atastat = kATAStatus_Busy;
                     idecallback = 30;
                     ide.pos = 0;
-                    return;
+                    break;
+                    
+                default:
+                    ide.atastat = kATAStatus_DeviceReady | kATAStatus_Error;
+                    ide.error = kATAError_Abort;
+                    ide_irq_raise();
+                    break;
+                    
             }
-            fatal("Bad IDE command %02X\n", val);
-            return;
+            break;
 
-        case 0x3F6: /* Device control */
+        case 0x3F6: 
+            /* Device control */
             if ((ide.fdisk & 4) && !(val & 4))
             {
                 idecallback = 500;
                 ide.reset = 1;
-                ide.atastat = BUSY_STAT;
-                //                        rpclog("IDE Reset\n");
+                ide.atastat = kATAStatus_Busy;
             }
             ide.fdisk = val;
-            return;
+            break;
     }
-    // fatal("Bad IDE write %04X %02X\n", addr, val);
 }
 
 uint8_t readide(uint16_t addr)
@@ -642,294 +805,393 @@ uint8_t readide(uint16_t addr)
 
     switch (addr)
     {
-        case 0x1F0: /* Data */
-                    //                rpclog("Read data %08X ",ide.pos);
+        case 0x1F0: 
+            /* Data */
             temp = idebufferb[ide.pos++];
-            //                rpclog("%04X\n",temp);
             if (ide.pos >= 512)
             {
                 ide.pos = 0;
-                ide.atastat = READY_STAT;
-                //                        rpclog("End of transfer\n");
+                ide.atastat = kATAStatus_DeviceReady;
             }
             return temp;
 
-        case 0x1F1: /* Error */
+        case 0x1F1: 
+            /* Error */
             return ide.error;
 
-        case 0x1F2: /* Sector count */
+        case 0x1F2: 
+            /* Sector count */
             return (uint8_t) ide.secount;
 
-        case 0x1F3: /* Sector */
+        case 0x1F3: 
+            /* Sector */
             return (uint8_t) ide.sector;
 
-        case 0x1F4: /* Cylinder low */
+        case 0x1F4:
+            /* Cylinder low */
             return (uint8_t) (ide.cylinder & 0xFF);
 
-        case 0x1F5: /* Cylinder high */
+        case 0x1F5: 
+            /* Cylinder high */
             return (uint8_t) (ide.cylinder >> 8);
 
-        case 0x1F6: /* Drive/Head */
+        case 0x1F6:
+            /* Drive/head */
             return (uint8_t) (ide.head | (ide.drive << 4));
 
-        case 0x1F7: /* Status */
+        case 0x1F7: 
+            /* Status */
             ide_irq_lower();
             return ide.atastat;
 
-        case 0x3F6: /* Alternate Status */
+        case 0x3F6:
+            /* Alternate status */
             return ide.atastat;
     }
-    // fatal("Bad IDE read %04X\n", addr);
+    
     return 0;
 }
 
 uint16_t readidew(void)
 {
-    uint16_t temp;
+    uint16_t result;
 
-    temp = ide.buffer[ide.pos >> 1];
+    result = ide.buffer[ide.pos >> 1];
 #ifdef _RPCEMU_BIG_ENDIAN
-    temp = (temp >> 8) | (temp << 8);
+    result = (result >> 8) | (result << 8);
 #endif
     ide.pos += 2;
-    if ((ide.pos >= 512 && ide.command != WIN_PACKETCMD) || (ide.command == WIN_PACKETCMD && ide.pos >= ide.packlen))
+    if ((ide.pos >= 512 && ide.command != kATACommand_Packet) || (ide.command == kATACommand_Packet && ide.pos >= ide.packlen))
     {
-        //                rpclog("Over! packlen %i %i\n",ide.packlen,ide.pos);
         ide.pos = 0;
-        if (ide.command == WIN_PACKETCMD && ide.packetstatus == 6)
+        if (ide.command == kATACommand_Packet && ide.packetstatus == 6)
         {
             callreadcd();
         }
         else
         {
-            ide.atastat = READY_STAT;
+            ide.atastat = kATAStatus_DeviceReady;
             ide.packetstatus = 0;
-            if (ide.command == WIN_READ)
+            if (ide.command == kATACommand_ReadSectors28)
             {
                 ide.secount--;
                 if (ide.secount)
                 {
                     ide_next_sector();
-                    ide.atastat = BUSY_STAT;
+                    ide.atastat = kATAStatus_Busy;
                     idecallback = 0;
                     callbackide();
                 }
             }
         }
     }
-    return temp;
+    return result;
+}
+
+static void ide_abort_command(void)
+{
+    ide.atastat = kATAStatus_DeviceReady | kATAStatus_Error;
+    ide.error = kATAError_Abort;
+    ide_irq_raise();
+}
+
+static void ide_device_control_reset(void)
+{
+    ide.atastat = kATAStatus_DeviceReady;
+    ide.secount = 1;
+    ide.sector = 1;
+    ide.head = 0;
+    ide.cylinder = 0;
+    ide.reset = 0;
+    ide.error = 0;
+    
+    // Post-3.71 versions of RISC OS automatically detect IDE hard drives, instead of using *Configure IDEDiscs.
+    // This relies on the value in the error register following a reset.
+    // This was ignored in previous versions, but needs to be correct for ADFS hard drives to show in RISC OS 5.
+    // See: table 28 of T13/1699-D or table 8 of X3T13/2008D.
+    
+    ide.error = ide_get_diagnostics();
+}
+
+static void ide_command_device_soft_reset(void)
+{
+    ide.atastat = kATAStatus_DeviceReady;
+    ide.error = 1;
+    ide.secount = ide.sector = 1;
+    
+    if (ide_drive_is_cdrom())
+    {
+        ide.cylinder = 0xEB14;
+    }
+    else
+    {
+        ide.cylinder = 0;
+    }
+    ide_irq_raise();
+}
+
+static void ide_command_recalibrate_or_seek(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    ide.atastat = kATAStatus_DeviceReady;
+    ide_irq_raise();
+}
+
+static void ide_command_read_sectors_28(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    
+    off64_t addr = ide_get_sector() * 512;
+    
+    fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
+    if (fread(ide.buffer, 1, 512, ide.hdfile[ide.drive]) != 512)
+    {
+        // Beyond current extent of file - return zero data
+        memset(ide.buffer, 0, 512);
+    }
+    
+    ide.pos = 0;
+    ide.atastat = kATAStatus_DataRequest;
+    ide_irq_raise();
+}
+
+static void ide_command_write_sectors_28(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    
+    off64_t addr = ide_get_sector() * 512;
+    
+    fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
+    fwrite(ide.buffer, 512, 1, ide.hdfile[ide.drive]);
+    fflush(ide.hdfile[ide.drive]);
+    
+    ide_irq_raise();
+    
+    ide.secount--;
+    
+    if (ide.secount != 0)
+    {
+        ide.atastat = kATAStatus_DataRequest;
+        ide.pos = 0;
+        ide_next_sector();
+    }
+    else
+    {
+        ide.atastat = kATAStatus_DeviceReady;
+    }
+}
+
+static void ide_command_verify_28(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    
+    ide.pos = 0;
+    ide.atastat = kATAStatus_DeviceReady;
+    ide_irq_raise();
+}
+
+static void ide_command_format(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    
+    off64_t addr = ide_get_sector() * 512;
+    
+    fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
+    
+    memset(ide.buffer, 0, 512);
+    
+    for (int c = 0; c < ide.secount; c++)
+    {
+        fwrite(ide.buffer, 512, 1, ide.hdfile[ide.drive]);
+    }
+    
+    fflush(ide.hdfile[ide.drive]);
+    
+    ide.atastat = kATAStatus_DeviceReady;
+    ide_irq_raise();
+}
+
+static void ata_command_initialise_device_parameters(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_abort_command();
+        return;
+    }
+    
+    ide.spt[ide.drive] = ide.secount;
+    ide.hpc[ide.drive] = ide.head + 1;
+    ide.atastat = kATAStatus_DeviceReady;
+    ide_irq_raise();
+}
+
+static void ata_command_identify_packet_device(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide_atapi_identify();
+        ide.pos = 0;
+        ide.error = 0;
+        ide.atastat = kATAStatus_DataRequest;
+        ide_irq_raise();
+        
+        return;
+    }
+    
+    ide_abort_command();
+}
+
+static void ide_command_idle(void)
+{
+    ide_abort_command();
+}
+
+static void ide_command_identify(void)
+{
+    if (ide_drive_is_cdrom())
+    {
+        ide.secount = 1;
+        ide.sector = 1;
+        ide.cylinder = 0xEB14;
+        ide.drive = 0;
+        ide.head = 0;
+        
+        ide_abort_command();
+        return;
+    }
+    
+    ide_identify();
+    ide.pos = 0;
+    ide.atastat = kATAStatus_DataRequest;
+    ide_irq_raise();
+}
+
+static void ide_command_packet(void)
+{
+    if (!ide.packetstatus)
+    {
+        ide.pos = 0;
+        ide.error = (uint8_t) ((ide.secount & 0xF8) | 1);
+        ide.atastat = kATAStatus_DataRequest;
+        ide_irq_raise();
+    }
+    else if (ide.packetstatus == 1)
+    {
+        ide.atastat = kATAStatus_Busy;
+        atapicommand();
+    }
+    else if (ide.packetstatus == 2)
+    {
+        ide.atastat = kATAStatus_DeviceReady;
+        ide_irq_raise();
+    }
+    else if (ide.packetstatus == 3)
+    {
+        ide.atastat = kATAStatus_DataRequest;
+        ide_irq_raise();
+        ide.packetstatus = 0xFF;
+    }
+    else if (ide.packetstatus == 4)
+    {
+        ide.atastat = kATAStatus_DataRequest;
+        ide_irq_raise();
+        ide.pos = 2;
+    }
+    else if (ide.packetstatus == 5)
+    {
+        atapicommand();
+    }
+    else if (ide.packetstatus == 6)
+    {
+        /* Read CD callback */
+        ide.atastat = kATAStatus_DataRequest;
+        ide_irq_raise();
+    }
+    else if (ide.packetstatus == 0x80)
+    {
+        /* Error callback */
+        ide.atastat = kATAStatus_DeviceReady | kATAStatus_Error;
+        ide_irq_raise();
+    }
 }
 
 void callbackide(void)
 {
-    off64_t addr;
-    int c;
     if (ide.reset)
     {
-        ide.atastat = READY_STAT;
-        ide.error = 0;
-        ide.secount = 1;
-        ide.sector = 1;
-        ide.head = 0;
-        ide.cylinder = 0;
-        ide.reset = 0;
+        // A reset triggered by writing to the device control address.
+        ide_device_control_reset();
         return;
     }
+    
     switch (ide.command)
     {
-        case WIN_SRST: /*ATAPI Device Reset */
-            ide.atastat = READY_STAT;
-            ide.error = 1; /*Device passed*/
-            ide.secount = ide.sector = 1;
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                ide.cylinder = 0xeb14;
-            }
-            else
-            {
-                ide.cylinder = 0;
-            }
-            ide_irq_raise();
-            return;
+        case kATACommand_SoftReset:
+            ide_command_device_soft_reset();
+            break;
 
-        case WIN_RESTORE:
-        case WIN_SEEK:
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            ide.atastat = READY_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_Recalibrate:
+        case kATACommand_Seek:
+            ide_command_recalibrate_or_seek();
+            break;
 
-        case WIN_READ:
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            addr = ide_get_sector() * 512;
-            fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
-            if (fread(ide.buffer, 1, 512, ide.hdfile[ide.drive]) != 512)
-            {
-                // Beyond current extent of file - return zero data
-                memset(ide.buffer, 0, 512);
-            }
-            ide.pos = 0;
-            ide.atastat = DRQ_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_ReadSectors28:
+            ide_command_read_sectors_28();
+            break;
 
-        case WIN_WRITE:
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            addr = ide_get_sector() * 512;
-            fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
-            fwrite(ide.buffer, 512, 1, ide.hdfile[ide.drive]);
-            fflush(ide.hdfile[ide.drive]);
-            ide_irq_raise();
-            ide.secount--;
-            if (ide.secount != 0)
-            {
-                ide.atastat = DRQ_STAT;
-                ide.pos = 0;
-                ide_next_sector();
-            }
-            else
-            {
-                ide.atastat = READY_STAT;
-            }
-            return;
+        case kATACommand_WriteSectors28:
+            ide_command_write_sectors_28();
+            break;
 
-        case WIN_VERIFY:
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            ide.pos = 0;
-            ide.atastat = READY_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_VerifySectors28:
+            ide_command_verify_28();
+            break;
 
-        case WIN_FORMAT:
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            addr = ide_get_sector() * 512;
-            fseeko64(ide.hdfile[ide.drive], addr, SEEK_SET);
-            memset(ide.buffer, 0, 512);
-            for (c = 0; c < ide.secount; c++)
-            {
-                fwrite(ide.buffer, 512, 1, ide.hdfile[ide.drive]);
-            }
-            fflush(ide.hdfile[ide.drive]);
-            ide.atastat = READY_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_Format:
+            ide_command_format();
+            break;
 
-        case WIN_SPECIFY: /* Initialize Drive Parameters */
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                goto abort_cmd;
-            }
-            ide.spt[ide.drive] = ide.secount;
-            ide.hpc[ide.drive] = ide.head + 1;
-            ide.atastat = READY_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_InitialiseDeviceParameters:
+            ata_command_initialise_device_parameters();
+            break;
 
-        case WIN_PIDENTIFY: /* Identify Packet Device */
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                ide_atapi_identify();
-                ide.pos = 0;
-                ide.error = 0;
-                ide.atastat = DRQ_STAT;
-                ide_irq_raise();
-                return;
-            }
-            goto abort_cmd;
+        case kATACommand_IdentifyPacketDevice:
+            ata_command_identify_packet_device();
+            break;
 
-        case WIN_SETIDLE1: /* Idle */
-            goto abort_cmd;
+        case kATACommand_Idle:
+            ide_command_idle();
+            break;
 
-        case WIN_IDENTIFY: /* Identify Device */
-            if (IDE_DRIVE_IS_CDROM(ide))
-            {
-                ide.secount = 1;
-                ide.sector = 1;
-                ide.cylinder = 0xEB14;
-                ide.drive = ide.head = 0;
-                goto abort_cmd;
-            }
-            ide_identify();
-            ide.pos = 0;
-            ide.atastat = DRQ_STAT;
-            ide_irq_raise();
-            return;
+        case kATACommand_IdentifyDevice:
+            ide_command_identify();
+            break;
 
-        case WIN_PACKETCMD: /* ATAPI Packet */
-                            //                rpclog("Packet callback! %i\n",ide.packetstatus);
-            if (!ide.packetstatus)
-            {
-                ide.pos = 0;
-                ide.error = (uint8_t) ((ide.secount & 0xF8) | 1);
-                ide.atastat = DRQ_STAT;
-                ide_irq_raise();
-                //                        rpclog("Preparing to recieve packet max DRQ count %04X\n",ide.cylinder);
-            }
-            else if (ide.packetstatus == 1)
-            {
-                ide.atastat = BUSY_STAT;
-                atapicommand();
-                //                        exit(-1);
-            }
-            else if (ide.packetstatus == 2)
-            {
-                ide.atastat = READY_STAT;
-                ide_irq_raise();
-            }
-            else if (ide.packetstatus == 3)
-            {
-                ide.atastat = DRQ_STAT;
-                //                        rpclog("Recieve data packet!\n");
-                ide_irq_raise();
-                ide.packetstatus = 0xFF;
-            }
-            else if (ide.packetstatus == 4)
-            {
-                ide.atastat = DRQ_STAT;
-                //                        rpclog("Send data packet!\n");
-                ide_irq_raise();
-                //                        ide.packetstatus=5;
-                ide.pos = 2;
-            }
-            else if (ide.packetstatus == 5)
-            {
-                //                        rpclog("Packetstatus 5 !\n");
-                atapicommand();
-            }
-            else if (ide.packetstatus == 6) /*READ CD callback*/
-            {
-                ide.atastat = DRQ_STAT;
-                //                        rpclog("Recieve data packet 6!\n");
-                ide_irq_raise();
-                //                        ide.packetstatus=0xFF;
-            }
-            else if (ide.packetstatus == 0x80) /*Error callback*/
-            {
-                ide.atastat = READY_STAT | ERR_STAT;
-                ide_irq_raise();
-            }
-            return;
+        case kATACommand_Packet:
+            ide_command_packet();
+            break;
+            
     }
-
-abort_cmd:
-    ide.atastat = READY_STAT | ERR_STAT;
-    ide.error = ABRT_ERR;
-    ide_irq_raise();
 }
 
 /*ATAPI CD-ROM emulation
@@ -943,17 +1205,14 @@ abort_cmd:
 
 static void atapi_notready(void)
 {
-    /*Medium not present is 02/3A/--*/
-    /*cylprecomp is error number*/
-    /*SENSE/ASC/ASCQ*/
-    ide.atastat = READY_STAT | ERR_STAT; /*CHECK CONDITION*/
-    ide.error = (SENSE_NOT_READY << 4) | ABRT_ERR;
+    ide.atastat = kATAStatus_DeviceReady | kATAStatus_Error;
+    ide.error = (kATAPISenseKey_NotReady << 4) | kATAError_Abort;
     if (ide.discchanged)
     {
-        ide.error |= MCR_ERR;
+        ide.error |= kATAError_MediaChangeRequested;
     }
     ide.discchanged = 0;
-    ide.asc = ASC_MEDIUM_NOT_PRESENT;
+    ide.asc = kATAPIAdditionalSenseCode_MediumNotPresent;
     ide.packetstatus = 0x80;
     idecallback = 50;
 }
@@ -970,29 +1229,21 @@ static void atapicommand(void)
     int len;
     int msf;
     int pos = 0;
-    //        rpclog("New ATAPI command %02X\n",idebufferb[0]);
     msf = idebufferb[1] & 2;
 
     switch (idebufferb[0])
     {
-        case GPCMD_TEST_UNIT_READY:
+        case kATAPICommand_TestUnitReady:
             if (!atapi->ready())
             {
                 atapi_notready();
                 return;
             }
-            //                if (atapi->ready())
-            //                {
             ide.packetstatus = 2;
             idecallback = 50;
-            //                }
-            //                else
-            //                {
-            //                        rpclog("Medium not present!\n");
-            //                }
             break;
 
-        case GPCMD_REQUEST_SENSE: /* Used by ROS 4+ */
+        case kATAPICommand_RequestSense:
             /*Will return 18 bytes of 0*/
             memset(idebufferb, 0, 512);
             ide.packetstatus = 3;
@@ -1003,75 +1254,39 @@ static void atapicommand(void)
             ide.packlen = 18;
             break;
 
-        case GPCMD_SET_SPEED:
+        case kATAPICommand_SetSpeed:
             ide.packetstatus = 2;
             idecallback = 50;
             break;
 
-        case GPCMD_READ_TOC_PMA_ATIP:
+        case kATAPICommand_ReadTOCPMAATIP:
             if (!atapi->ready())
             {
                 atapi_notready();
                 return;
             }
-            if (idebufferb[9] >> 7)
-            {
-                rpclog("Bad read TOC format\n");
-                rpclog("Packet data :\n");
-                for (c = 0; c < 12; c++)
-                {
-                    rpclog("%02X ", idebufferb[c]);
-                }
-                rpclog("\n");
-                exit(-1);
-            }
             len = atapi->readtoc(idebufferb, idebufferb[6], msf);
-            /*      rpclog("ATAPI buffer len %i\n",len);
-                  for (c=0;c<len;c++) rpclog("%02X ",idebufferb[c]);
-                  rpclog("\n");*/
             ide.packetstatus = 3;
             ide.cylinder = len;
             ide.secount = 2;
-            //        ide.atastat = DRQ_STAT;
             ide.pos = 0;
             idecallback = 60;
             ide.packlen = len;
-            //        rpclog("Sending packet\n");
-            return;
+            break;
 
-            switch (idebufferb[6])
-            {
-                case 0xAA: /*Start address of lead-out*/
-                    break;
-            }
-            rpclog("Read bad track %02X in read TOC\n", idebufferb[6]);
-            rpclog("Packet data :\n");
-            for (c = 0; c < 12; c++)
-            {
-                rpclog("%02X\n", idebufferb[c]);
-            }
-            exit(-1);
-
-        case GPCMD_READ_CD:
+        case kATAPICommand_ReadCD:
             if (!atapi->ready())
             {
                 atapi_notready();
                 return;
             }
-            //                rpclog("Read CD : start LBA %02X%02X%02X%02X Length %02X%02X%02X Flags %02X\n",idebufferb[2],idebufferb[3],idebufferb[4],idebufferb[5],idebufferb[6],idebufferb[7],idebufferb[8],idebufferb[9]);
             if (idebufferb[9] != 0x10)
             {
                 rpclog("Bad flags bits %02X\n", idebufferb[9]);
                 exit(-1);
             }
-            /*                if (idebufferb[6] || idebufferb[7] || (idebufferb[8]!=1))
-                            {
-                                    rpclog("More than 1 sector!\n");
-                                    exit(-1);
-                            }*/
             ide.cdlen = (idebufferb[6] << 16) | (idebufferb[7] << 8) | idebufferb[8];
             ide.cdpos = (idebufferb[2] << 24) | (idebufferb[3] << 16) | (idebufferb[4] << 8) | idebufferb[5];
-            //                rpclog("Read at %08X %08X\n",ide.cdpos,ide.cdpos*2048);
             atapi->readsector(idebufferb, ide.cdpos);
 
             ide.cdpos++;
@@ -1091,7 +1306,7 @@ static void atapicommand(void)
             ide.packlen = 2048;
             return;
 
-        case GPCMD_READ_HEADER:
+        case kATAPICommand_ReadHeader:
             if (!atapi->ready())
             {
                 atapi_notready();
@@ -1117,13 +1332,13 @@ static void atapicommand(void)
             ide.packlen = 8;
             return;
 
-        case GPCMD_MODE_SENSE_10:
+        case kATAPICommand_ModeSense10:
             if (!atapi->ready())
             {
                 atapi_notready();
                 return;
             }
-            if (idebufferb[2] != GPMODE_ALL_PAGES)
+            if (idebufferb[2] != kATAPIModePageCode_All)
             {
                 rpclog("Bad mode sense - not 3F\n");
                 rpclog("Packet data :\n");
@@ -1134,7 +1349,6 @@ static void atapicommand(void)
                 exit(-1);
             }
             len = (idebufferb[8] | (idebufferb[7] << 8));
-            //                rpclog("Mode sense! %i\n",len);
             for (c = 0; c < len; c++)
             {
                 idebufferb[c] = 0;
@@ -1147,20 +1361,15 @@ static void atapicommand(void)
 
             idebufferb[0] = len >> 8;
             idebufferb[1] = len & 255;
-            /*        rpclog("ATAPI buffer len %i\n",len);
-                    for (c=0;c<len;c++) rpclog("%02X ",idebufferb[c]);
-                    rpclog("\n");*/
             ide.packetstatus = 3;
             ide.cylinder = len;
             ide.secount = 2;
-            //        ide.atastat = DRQ_STAT;
             ide.pos = 0;
             idecallback = 60;
             ide.packlen = len;
-            //        rpclog("Sending packet\n");
             return;
 
-        case GPCMD_MODE_SELECT_10:
+        case kATAPICommand_ModeSelect10:
             if (!atapi->ready())
             {
                 atapi_notready();
@@ -1169,7 +1378,6 @@ static void atapicommand(void)
             if (ide.packetstatus == 5)
             {
                 ide.atastat = 0;
-                //                        rpclog("Recieve data packet!\n");
                 ide_irq_raise();
                 ide.packetstatus = 0xFF;
                 ide.pos = 0;
@@ -1183,22 +1391,17 @@ static void atapicommand(void)
                 ide.pos = 0;
                 idecallback = 6;
                 ide.packlen = len;
-                /*                        rpclog("Waiting for ARM to send packet %i\n",len);
-                                rpclog("Packet data :\n");
-                                for (c=0;c<12;c++)
-                                    rpclog("%02X ",idebufferb[c]);
-                                    rpclog("\n");*/
             }
             return;
 
-        case GPCMD_PLAY_AUDIO_12:
+        case kATAPICommand_PlayAudio12:
             if (!atapi->ready())
             {
                 atapi_notready();
                 return;
             }
-            /*This is apparently deprecated in the ATAPI spec, and apparently
-              has been since 1995 (!). Hence I'm having to guess most of it*/
+            /* This is apparently deprecated in the ATAPI spec, and apparently
+              has been since 1995 (!). Hence I'm having to guess most of it. */
             pos = (idebufferb[3] << 16) | (idebufferb[4] << 8) | idebufferb[5];
             len = (idebufferb[7] << 16) | (idebufferb[8] << 8) | idebufferb[9];
             atapi->playaudio(pos, len);
@@ -1206,7 +1409,7 @@ static void atapicommand(void)
             idecallback = 50;
             break;
 
-        case GPCMD_READ_SUBCHANNEL:
+        case kATAPICommand_ReadSubChannel:
             if (!atapi->ready())
             {
                 atapi_notready();
@@ -1239,7 +1442,7 @@ static void atapicommand(void)
             ide.packlen = len;
             break;
 
-        case GPCMD_START_STOP_UNIT:
+        case kATAPICommand_StartStopUnit:
             if (idebufferb[4] != 2 && idebufferb[4] != 3 && idebufferb[4])
             {
                 rpclog("Bad start/stop unit command\n");
@@ -1266,7 +1469,7 @@ static void atapicommand(void)
             idecallback = 50;
             break;
 
-        case GPCMD_INQUIRY:
+        case kATAPICommand_Inquiry:
             idebufferb[0] = 5; /*CD-ROM*/
             idebufferb[1] = 0;
             idebufferb[2] = 0;
@@ -1288,7 +1491,7 @@ static void atapicommand(void)
             ide.packlen = len;
             break;
 
-        case GPCMD_PAUSE_RESUME:
+        case kATAPICommand_PauseResume:
             if (!atapi->ready())
             {
                 atapi_notready();
@@ -1306,7 +1509,7 @@ static void atapicommand(void)
             idecallback = 50;
             break;
 
-        case GPCMD_SEEK:
+        case kATAPICommand_Seek10:
             if (!atapi->ready())
             {
                 atapi_notready();
@@ -1318,26 +1521,20 @@ static void atapicommand(void)
             idecallback = 50;
             break;
 
-        case GPCMD_SEND_DVD_STRUCTURE:
+        case kATAPICommand_SendDVDStructure:
         default:
-            ide.atastat = READY_STAT | ERR_STAT; /*CHECK CONDITION*/
-            ide.error = (SENSE_ILLEGAL_REQUEST << 4) | ABRT_ERR;
+            ide.atastat = kATAStatus_DeviceReady | kATAStatus_Error;
+            ide.error = (kATAPISenseKey_IllegalRequest << 4) | kATAError_Abort;
             if (ide.discchanged)
             {
-                ide.error |= MCR_ERR;
+                ide.error |= kATAError_MediaChangeRequested;
             }
             ide.discchanged = 0;
-            ide.asc = ASC_ILLEGAL_OPCODE;
+            ide.asc = kATAPIAdditionalSenseCode_IllegalOpCode;
             ide.packetstatus = 0x80;
             idecallback = 50;
             break;
-
-            /*                default:
-                            rpclog("Bad ATAPI command %02X\n",idebufferb[0]);
-                            rpclog("Packet data :\n");
-                            for (c=0;c<12;c++)
-                                rpclog("%02X\n",idebufferb[c]);
-                            exit(-1);*/
+            
     }
 }
 
@@ -1350,8 +1547,7 @@ static void callreadcd(void)
         idecallback = 20;
         return;
     }
-    //        rpclog("Continue readcd! %i blocks left\n",ide.cdlen);
-    ide.atastat = BUSY_STAT;
+    ide.atastat = kATAStatus_Busy;
 
     atapi->readsector((uint8_t *) ide.buffer, ide.cdpos);
 
