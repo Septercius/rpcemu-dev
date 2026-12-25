@@ -727,7 +727,7 @@ static void hostfs_path_scan(const char *host_dir_path, const char *object, char
             continue;
         }
 
-        path_join(entry_path, host_dir_path, entry->d_name);
+        Path::makeHostFSPath(entry_path, host_dir_path, entry->d_name);
 
         hostfs_read_object_info(entry_path, ro_leaf, object_info);
 
@@ -782,10 +782,10 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
 
     assert(ro_path[0] == '$' || ro_path[0] == ':');
 
-    /* Initialise Host pathname */
+    /* Initialise host path name */
     host_pathname[0] = '\0';
 
-    /* Initialise working Host component */
+    /* Initialise working host component */
     component = &component_name[0];
     *component = '\0';
 
@@ -870,9 +870,9 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
                         return FILECORE_ERROR_NOTFOUND;
                     }
 
-                    /* Append Host's name for this component to the working Host
+                    /* Append host's name for this component to the working host
                      * path */
-                    path_append(host_pathname, host_name);
+                    Path::makeHostFSPath(host_pathname, host_name);
 
                     /* Reset component name ready for re-use */
                     component = &component_name[0];
@@ -908,8 +908,8 @@ static enum FILECORE_ERROR hostfs_path_process(const char *ro_path, char *host_p
             return FILECORE_ERROR_NONE;
         }
 
-        /* Append Host's name for this component to the working Host path */
-        path_append(host_pathname, host_name);
+        /* Append host's name for this component to the working host path */
+        Path::makeHostFSPath(host_pathname, host_name);
     }
 
     return FILECORE_ERROR_NONE;
@@ -1876,7 +1876,7 @@ static void hostfs_cache_dir(const char *directory_name)
             continue;
         }
 
-        path_join(entry_path, directory_name, entry->d_name);
+        Path::makeHostFSPath(entry_path, directory_name, entry->d_name);
 
         hostfs_read_object_info(entry_path, ro_leaf, &cache_entries[entry_ptr].object_info);
 

@@ -183,7 +183,7 @@ void cmos_init(void)
     char cmospath[PATH_MAX];
     FILE *cmosf;
 
-    path_append_data(cmospath, "cmos.ram");
+    Path::makeFilePath(cmospath, DataDirectory::TopLevel, "cmos.ram");
     cmosf = fopen(cmospath, "rb");
 
     if (cmosf)
@@ -227,7 +227,7 @@ void savecmos(void)
     char cmospath[PATH_MAX];
     FILE *cmosf;
 
-    path_append_data(cmospath, "cmos.ram");
+    Path::makeFilePath(cmospath, DataDirectory::TopLevel, "cmos.ram");
     cmosf = fopen(cmospath, "wb");
 
     if (cmosf)

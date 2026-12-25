@@ -79,7 +79,7 @@ ChooseDialog::ChooseDialog(QWidget *parent)
     
     // If there is a folder already, fill it in.
     const char *existing = preferences_get_data_directory();
-    if (existing != NULL && strlen(existing) > 0 && path_directory_exists(existing))
+    if (existing != NULL && strlen(existing) > 0 && Path::directoryExists(existing))
     {
         directory_edit->setText(existing);
     }

@@ -153,7 +153,7 @@ const char *rpcemu_get_log_path(void)
 {
     if (logpath[0] == '\0')
     {
-        path_append_data(logpath, "rpclog.txt");
+        Path::makeFilePath(logpath, DataDirectory::TopLevel, "rpclog.txt");
     }
 
     return logpath;
@@ -168,7 +168,7 @@ const char *rpcemu_get_log_path(void)
 int rpcemu_set_datadir(const char *path)
 {
     size_t len = strlen(path);
-    if (len == 0 || !path_directory_exists(path))
+    if (len == 0 || !Path::directoryExists(path))
     {
         return 0;
     }

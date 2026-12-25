@@ -124,10 +124,10 @@ static void config_hostfs_load(QSettings &settings, Configuration *configuration
         else
         {
             strncpy(drive->host_path, ba.constData(), PATH_MAX);
-            path_make_absolute(drive->resolved_host_path, drive->host_path);
+            Path::makeAbsolute(drive->resolved_host_path, drive->host_path);
             
             // Ensure the path is valid.
-            if (!path_directory_exists(drive->resolved_host_path))
+            if (!Path::directoryExists(drive->resolved_host_path))
             {
                 drive->enabled = false;
             }
@@ -308,7 +308,7 @@ void config_load(Configuration *configuration)
     QByteArray ba;
     bool valid;
 
-    path_append_data(configpath, "rpc.cfg");
+    Path::makeFilePath(configpath, DataDirectory::TopLevel, "rpc.cfg");
 
     QSettings settings(configpath, QSettings::IniFormat);
 
@@ -477,7 +477,7 @@ void config_save(Configuration *configuration)
 {
     char configpath[PATH_MAX];
 
-    path_append_data(configpath, "rpc.cfg");
+    Path::makeFilePath(configpath, DataDirectory::TopLevel, "rpc.cfg");
 
     QSettings settings(configpath, QSettings::IniFormat);
     settings.clear();

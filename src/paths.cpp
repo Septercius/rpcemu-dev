@@ -40,41 +40,23 @@
 #include "platform-common.h"
 #include "rpcemu.h"
 
-void path_append(char *buffer, const char *path)
-{
-    QDir dir(buffer);
-    QString fullPath = dir.absoluteFilePath(path);
-    
-    QByteArray ba = fullPath.toUtf8();
-    char *data = ba.data();
+constexpr char kNameNetRom[] = "netroms";
+constexpr char kNamePoduleRom[] = "poduleroms";
+constexpr char kNameRom[] = "roms";
 
-    strcpy(buffer, data);
-}
-
-void path_append_data(char *buffer, const char *path)
-{
-    QDir dataDir = QDir(rpcemu_get_datadir());
-    QString fullPath = dataDir.absoluteFilePath(path);
- 
-    QByteArray ba = fullPath.toUtf8();
-    char *data = ba.data();
- 
-    strcpy(buffer, data);
-}
-
-bool path_directory_exists(const char *path)
+bool Path::directoryExists(const char *path)
 {
     QDir dir(path);
     return dir.exists();
 }
 
-bool path_file_exists(const char *path)
+bool Path::fileExists(const char *path)
 {
     QFileInfo info(path);
-    return info.exists();
+    return info.exists() && info.isFile();
 }
 
-const char *path_get_extension(const char *path)
+const char *Path::extension(const char *path)
 {
     QFileInfo info(path);
     
@@ -85,7 +67,7 @@ const char *path_get_extension(const char *path)
     return buffer;
 }
 
-const char *path_get_filename(const char *path)
+const char *Path::fileName(const char *path)
 {
     QFileInfo info(path);
 
@@ -96,31 +78,7 @@ const char *path_get_filename(const char *path)
     return buffer;
 }
 
-void path_join(char *buffer, const char *left, const char *right)
-{
-    QDir dir(left);
-    QString fullPath = dir.absoluteFilePath(right);
-
-    QByteArray ba = fullPath.toUtf8();
-    char *data = ba.data();
-
-    strcpy(buffer, data);
-}
-
-void path_join_data(char *buffer, const char *left, const char *right)
-{
-    QDir dataDir = QDir(rpcemu_get_datadir());
-    QDir interim = QDir(dataDir.absoluteFilePath(left));
-
-    QString fullPath = interim.absoluteFilePath(right);
-    
-    QByteArray ba = fullPath.toUtf8();
-    char *data = ba.data();
- 
-    strcpy(buffer, data);
-}
-
-void path_make_absolute(char *buffer, const char *path)
+void Path::makeAbsolute(char *buffer, const char *path)
 {
     QString p = QDir::fromNativeSeparators(path);
     QDir dir(p);
@@ -151,3 +109,71 @@ void path_make_absolute(char *buffer, const char *path)
     strncpy(buffer, ba.constData(), PATH_MAX);
 }
 
+void Path::makeDirectoryPath(char *buffer, DataDirectory directory)
+{
+    QDir dir = Path::resolvePath(directory);
+    
+    QString fullPath = dir.absolutePath();
+    QByteArray ba = fullPath.toUtf8();
+    
+    strncpy(buffer, ba.constData(), PATH_MAX);
+}
+
+void Path::makeFilePath(char *buffer, DataDirectory directory, const char *fileName)
+{
+    QDir dir = Path::resolvePath(directory);
+    
+    QString fullPath = dir.absoluteFilePath(fileName);
+    QByteArray ba = fullPath.toUtf8();
+    
+    strncpy(buffer, ba.constData(), PATH_MAX);
+}
+
+void Path::makeHostFSPath(char *buffer, const char *path)
+{
+    QDir dir(buffer);
+    QString fullPath = dir.absoluteFilePath(path);
+    
+    QByteArray ba = fullPath.toUtf8();
+    char *data = ba.data();
+
+    strcpy(buffer, data);
+}
+
+void Path::makeHostFSPath(char *buffer, const char *left, const char *right)
+{
+    QDir dir(left);
+    QString fullPath = dir.absoluteFilePath(right);
+
+    QByteArray ba = fullPath.toUtf8();
+    char *data = ba.data();
+
+    strcpy(buffer, data);
+}
+
+QDir Path::resolvePath(DataDirectory directory)
+{
+    QDir dataDir = QDir(rpcemu_get_datadir());
+    
+    if (directory == DataDirectory::TopLevel)
+    {
+        return dataDir;
+    }
+    else if (directory == DataDirectory::NetRom)
+    {
+        QString fullPath = dataDir.absoluteFilePath(kNameNetRom);
+        return QDir(fullPath);
+    }
+    else if (directory == DataDirectory::PoduleRom)
+    {
+        QString fullPath = dataDir.absoluteFilePath(kNamePoduleRom);
+        return QDir(fullPath);
+    }
+    else if (directory == DataDirectory::Rom)
+    {
+        QString fullPath = dataDir.absoluteFilePath(kNameRom);
+        return QDir(fullPath);
+    }
+
+    assert(0);
+}

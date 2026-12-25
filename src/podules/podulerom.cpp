@@ -161,7 +161,7 @@ void initpodulerom(void)
     const struct dirent *d;
 
     /* Build podulerom directory path */
-    path_append_data(romdirectory, "poduleroms");
+    Path::makeDirectoryPath(romdirectory, DataDirectory::PoduleRom);
 
     if (podulerom != NULL)
     {
@@ -181,19 +181,14 @@ void initpodulerom(void)
                 continue;
             }
             
-            const char *ext = path_get_extension(d->d_name);
+            const char *ext = Path::extension(d->d_name);
             char filepath[PATH_MAX];
-            struct stat buf;
             
-            path_join(filepath, romdirectory, d->d_name);
-
-            if (stat(filepath, &buf) == 0)
+            Path::makeFilePath(filepath, DataDirectory::PoduleRom, d->d_name);
+            
+            if (Path::fileExists(filepath) && strcasecmp(ext, "txt") != 0)
             {
-                /* Skip directories or files with a .txt extension. */
-                if (S_ISREG(buf.st_mode) && (strcasecmp(ext, "txt") != 0))
-                {
-                    strcpy(romfns[file++], d->d_name);
-                }
+                strcpy(romfns[file++], d->d_name);
             }
         }
         closedir(dir);
@@ -235,7 +230,7 @@ void initpodulerom(void)
         char filepath[PATH_MAX];
         long len;
         
-        path_join(filepath, romdirectory, romfns[i]);
+        Path::makeFilePath(filepath, DataDirectory::PoduleRom, romfns[i]);
 
         f = fopen(filepath, "rb");
         if (f == NULL)

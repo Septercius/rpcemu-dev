@@ -126,7 +126,7 @@ void loadroms(void)
     const struct dirent *d;
 
     /* Build rom directory path */
-    path_append_data(romdirectory, "roms");
+    Path::makeDirectoryPath(romdirectory, DataDirectory::Rom);
 
     /* Scan directory for ROM files */
     dir = opendir(romdirectory);
@@ -140,24 +140,20 @@ void loadroms(void)
                 continue;
             }
             
-            const char *ext = path_get_extension(d->d_name);
+            const char *ext = Path::extension(d->d_name);
             char filepath[PATH_MAX];
-            struct stat buf;
-
-            path_join(filepath, romdirectory, d->d_name);
-
-            if (stat(filepath, &buf) == 0)
+            
+            Path::makeFilePath(filepath, DataDirectory::Rom, d->d_name);
+            
+            /* Skip directories or files with a .txt extension or starting with '.' */
+            if (Path::fileExists(filepath) && strcasecmp(ext, "txt") != 0)
             {
-                /* Skip directories or files with a .txt extension or starting with '.' */
-                if (S_ISREG(buf.st_mode) && (strcasecmp(ext, "txt") != 0))
+                romfilenames[number_of_files] = strdup(d->d_name);
+                if (romfilenames[number_of_files] == NULL)
                 {
-                    romfilenames[number_of_files] = strdup(d->d_name);
-                    if (romfilenames[number_of_files] == NULL)
-                    {
-                        fatal("Out of memory in loadroms()");
-                    }
-                    number_of_files++;
+                    fatal("Out of memory in loadroms()");
                 }
+                number_of_files++;
             }
         }
         closedir(dir);
@@ -183,7 +179,7 @@ void loadroms(void)
         long len;
         char filepath[PATH_MAX];
         
-        path_join(filepath, romdirectory, romfilenames[c]);
+        Path::makeFilePath(filepath, DataDirectory::Rom, romfilenames[c]);
 
         f = fopen(filepath, "rb");
         if (f == NULL)
