@@ -219,6 +219,7 @@ set(MEDIA_HEADERS
 	media/disc-hfe.h
 	media/disc-mfm-common.h
 	media/disc.h
+	media/drive-limits.h
 )
 
 # Set media sources.
